@@ -50,10 +50,31 @@ export async function* runAgentLoop(
   for (let iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
     const response = await together.chat.completions.create({
       model,
-      messages: messages.map((m) => ({
-        role: m.role,
-        content: m.content,
-      })),
+      messages: messages.map((m) => {
+        if (m.role === "tool") {
+          return {
+            role: "tool" as const,
+            content: m.content,
+            tool_call_id: m.tool_call_id || "",
+          };
+        }
+        if (m.role === "assistant" && m.tool_calls) {
+          return {
+            role: "assistant" as const,
+            content: m.content,
+            tool_calls: m.tool_calls.map((tc, i) => ({
+              id: tc.id,
+              type: "function" as const,
+              index: i,
+              function: {
+                name: tc.name,
+                arguments: JSON.stringify(tc.arguments),
+              },
+            })),
+          };
+        }
+        return { role: m.role, content: m.content };
+      }),
       tools: AGENT_TOOLS.map((tool) => ({
         type: "function" as const,
         function: {
@@ -67,7 +88,7 @@ export async function* runAgentLoop(
     });
 
     const choice = response.choices[0];
-    if (!choice) {
+    if (!choice?.message) {
       yield { type: "error", error: "No response from model" };
       return;
     }

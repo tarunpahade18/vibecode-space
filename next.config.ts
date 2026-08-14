@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["*.trycloudflare.com"],
+  serverExternalPackages: ["ssh2", "dockerode", "docker-modem"],
   turbopack: {},
   async headers() {
     return [

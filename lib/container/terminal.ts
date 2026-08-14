@@ -37,10 +37,8 @@ export async function attachTerminal(
   });
 
   const stream = await exec.start({
-    hty: true,
+    Tty: true,
     stdin: true,
-    stdout: true,
-    stderr: true,
   });
 
   const session: TerminalSession = { ws, exec, stream };

@@ -89,6 +89,10 @@ export async function getRepoContents(
     }));
   }
 
+  if (data.type !== "file") {
+    throw new Error(`Path "${path}" is not a file`);
+  }
+
   return {
     name: data.name,
     path: data.path,
@@ -117,6 +121,10 @@ export async function getFileContent(
 
   if (Array.isArray(data)) {
     throw new Error(`Path "${path}" is a directory, not a file`);
+  }
+
+  if (data.type !== "file") {
+    throw new Error(`Path "${path}" is not a file`);
   }
 
   if (data.encoding === "base64") {

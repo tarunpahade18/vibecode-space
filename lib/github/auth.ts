@@ -38,10 +38,3 @@ declare module "next-auth" {
     githubId?: string;
   }
 }
-
-declare module "next-auth/jwt" {
-  interface JWT {
-    githubAccessToken?: string;
-    githubId?: string;
-  }
-}

@@ -63,7 +63,7 @@ export async function createContainer(sessionId: string): Promise<ContainerInfo>
   });
 
   await new Promise<void>((resolve) => {
-    exec.start(async (err) => {
+    exec.start({}, async (err) => {
       if (err) console.warn("Setup warning:", err);
       resolve();
     });
@@ -144,10 +144,16 @@ export async function execInContainer(
     let stdout = "";
     let stderr = "";
 
-    exec.start(async (err, stream) => {
+    exec.start({}, async (err, stream) => {
       if (err) {
         clearTimeout(timeoutId);
         reject(err);
+        return;
+      }
+
+      if (!stream) {
+        clearTimeout(timeoutId);
+        reject(new Error("No stream returned from exec.start"));
         return;
       }
 

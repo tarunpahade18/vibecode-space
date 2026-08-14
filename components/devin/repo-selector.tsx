@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Search, GitBranch, Clone, Star, Clock } from "lucide-react";
+import { Search, GitBranch, Copy, Star, Clock } from "lucide-react";
 
 interface Repo {
   id: number;
@@ -124,7 +124,7 @@ export default function RepoSelector({ onSelect, onClose }: RepoSelectorProps) {
                   onClick={() => onSelect(repo)}
                   className="flex w-full items-start gap-3 rounded-lg p-3 text-left transition-colors hover:bg-gray-700/50"
                 >
-                  <Clone className="mt-0.5 h-5 w-5 shrink-0 text-gray-400" />
+                  <Copy className="mt-0.5 h-5 w-5 shrink-0 text-gray-400" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="truncate font-medium text-white">
