@@ -117,4 +117,22 @@ export const SUGGESTED_PROMPTS = [
     description:
       "Build a one-page color palette generator: a row of five swatches, a button to generate a new harmonious palette, and the ability to lock individual swatches so they survive regeneration. Show each color's hex value and copy it on click. Aesthetic: a clean design-tool feel, with big full-bleed swatches, minimal chrome, and the palette as the page.",
   },
+  {
+    title: "Next.js Blog",
+    description:
+      "Build a Next.js blog with a homepage listing posts, individual post pages with markdown content, and a sidebar with categories. Use App Router, server components for data fetching, and Tailwind for styling. Aesthetic: clean, readable typography with a focus on content hierarchy.",
+    framework: "nextjs" as const,
+  },
+  {
+    title: "Astro Portfolio",
+    description:
+      "Build a personal portfolio site with Astro: a hero section, project showcase grid, about section, and contact form. Use Astro components for static content and a React island for the interactive contact form. Aesthetic: minimal, elegant, with strong typography and subtle animations.",
+    framework: "astro" as const,
+  },
+  {
+    title: "React Native Task App",
+    description:
+      "Build a React Native task management app with a list of tasks, ability to add/complete/delete tasks, and category filtering. Use Expo, React Navigation for tabs, and a clean card-based UI. Aesthetic: soft, friendly colors with smooth animations and clear visual feedback.",
+    framework: "react-native" as const,
+  },
 ];

@@ -9,7 +9,8 @@ import bgImg from "@/public/halo.png";
 import assert from "assert";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import {
   Select,
   SelectContent,
@@ -29,18 +30,36 @@ import {
 
 import { Context } from "./providers";
 import Header from "@/components/header";
+import PromptGuide from "@/components/prompt-guide";
 import { useS3Upload } from "next-s3-upload";
 import UploadIcon from "@/components/icons/upload-icon";
 import { MODELS, SUGGESTED_PROMPTS } from "@/lib/constants";
+import {
+  FRAMEWORK_LABELS,
+  FRAMEWORK_DESCRIPTIONS,
+  type Framework,
+} from "@/lib/framework-prompts";
 
 export default function Home() {
+  return (
+    <Suspense fallback={<div className="flex h-screen items-center justify-center"><Spinner /></div>}>
+      <HomeInner />
+    </Suspense>
+  );
+}
+
+function HomeInner() {
   const { setStreamPromise } = use(Context);
   const router = useRouter();
+  const [showGuide, setShowGuide] = useState(true);
+  const searchParams = useSearchParams();
+  const projectId = searchParams.get("projectId") || undefined;
 
   const [prompt, setPrompt] = useState("");
   const [model, setModel] = useState(
     MODELS.find((m) => !m.hidden)?.value || MODELS[0].value,
   );
+  const [framework, setFramework] = useState<Framework>("react");
   const [screenshotUrl, setScreenshotUrl] = useState<string | undefined>(
     undefined,
   );
@@ -109,10 +128,62 @@ export default function Home() {
           </a>
 
           <h1 className="mt-4 text-balance text-center text-4xl leading-none text-gray-700 md:text-[64px] lg:mt-8">
-            Turn your <span className="text-blue-500">idea</span>
-            <br className="hidden md:block" /> into an{" "}
-            <span className="text-blue-500">app</span>
+            Turn your{" "}
+            <span className="bg-gradient-to-r from-violet-600 to-blue-600 bg-clip-text text-transparent">
+              idea
+            </span>{" "}
+            into an{" "}
+            <span className="bg-gradient-to-r from-violet-600 to-blue-600 bg-clip-text text-transparent">
+              app
+            </span>
           </h1>
+          <p className="mt-4 text-center text-xl text-gray-600">
+            Describe what you want. Get a working app.{" "}
+            <span className="text-gray-400">React, Next.js, Vue, Svelte, Astro & more.</span>
+          </p>
+
+          {/* Interactive Prompt Guide */}
+          {showGuide && (
+            <div className="mt-8 w-full rounded-2xl border border-gray-200 bg-white shadow-lg lg:mt-12">
+              <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-blue-500">
+                    <svg className="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                  </div>
+                  <span className="text-sm font-medium text-gray-700">AI Guide</span>
+                </div>
+                <button
+                  onClick={() => setShowGuide(false)}
+                  className="text-xs text-gray-400 hover:text-gray-600"
+                >
+                  Skip to manual input
+                </button>
+              </div>
+              <div className="h-[400px]">
+                <PromptGuide
+                  projectId={projectId}
+                  onComplete={(guidedPrompt) => {
+                    setShowGuide(false);
+                    setPrompt(guidedPrompt);
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {!showGuide && (
+            <button
+              onClick={() => setShowGuide(true)}
+              className="mt-6 flex items-center gap-2 text-sm text-gray-500 hover:text-violet-600"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              Use AI Guide instead
+            </button>
+          )}
 
           <form
             className="relative w-full max-w-2xl pt-6 lg:pt-12"
@@ -132,6 +203,8 @@ export default function Home() {
                     prompt,
                     model,
                     screenshotUrl,
+                    framework,
+                    projectId,
                   }),
                 });
 
@@ -304,6 +377,33 @@ export default function Home() {
                     </Select>
 
                     <div className="h-4 w-px bg-gray-200 max-sm:hidden" />
+
+                    <Select
+                      value={framework}
+                      onValueChange={(value) => {
+                        if (value !== null) setFramework(value as Framework);
+                      }}
+                    >
+                      <SelectTrigger className="h-7 w-fit border-0 px-1 py-1 text-sm text-gray-400 shadow-none ring-0 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-300">
+                        <SelectValue>{FRAMEWORK_LABELS[framework]}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent className="space-y-1 bg-white p-2">
+                        {(Object.keys(FRAMEWORK_LABELS) as Framework[]).map((f) => (
+                          <SelectItem
+                            key={f}
+                            value={f}
+                            className="gap-2 text-gray-500"
+                          >
+                            <span>{FRAMEWORK_LABELS[f]}</span>
+                            <span className="text-xs text-gray-400">
+                              {FRAMEWORK_DESCRIPTIONS[f]}
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
+                    <div className="h-4 w-px bg-gray-200 max-sm:hidden" />
                     <div>
                       <label
                         htmlFor="screenshot"
@@ -355,6 +455,9 @@ export default function Home() {
                     type="button"
                     onClick={() => {
                       setPrompt(v.description);
+                      if (v.framework) {
+                        setFramework(v.framework);
+                      }
                       // Refocus the textarea after setting the prompt
                       setTimeout(() => {
                         textareaRef.current?.focus();
@@ -388,40 +491,17 @@ const Footer = memo(() => {
     <footer className="flex w-full flex-col items-center justify-between space-y-3 px-5 pb-3 pt-5 text-center sm:flex-row sm:pt-2">
       <div>
         <div className="font-medium">
-          Built with{" "}
-          <a
-            href="https://togetherai.link/?utm_source=llamacoder&utm_medium=referral&utm_campaign=example-app"
-            className="font-semibold text-blue-600 underline-offset-4 transition hover:text-gray-700 hover:underline"
-          >
-            Llama
-          </a>{" "}
-          and{" "}
-          <a
-            href="https://togetherai.link/?utm_source=llamacoder&utm_medium=referral&utm_campaign=example-app"
-            className="font-semibold text-blue-600 underline-offset-4 transition hover:text-gray-700 hover:underline"
-          >
-            Together AI
-          </a>
-          .
+          <span className="text-gray-700">vibecode</span>
+          <span className="text-gray-400">.space</span>
+          <span className="ml-2 text-gray-400">&copy; {new Date().getFullYear()}</span>
         </div>
       </div>
       <div className="flex items-center gap-4 pb-4 sm:pb-0">
-        <Link href="https://x.com/nutlope" className="group" aria-label="">
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-5 w-5 fill-slate-500 group-hover:fill-slate-700"
-          >
-            <path
-              fillRule="evenodd"
-              clipRule="evenodd"
-              d="M10.7465 16L6.8829 10.2473L2.04622 16H0L5.97508 8.89534L0 0H5.25355L8.8949 5.42183L13.4573 0H15.5036L9.80578 6.77562L16 16H10.7465ZM13.0252 14.3782H11.6475L2.92988 1.62182H4.30767L7.79916 6.72957L8.40293 7.6159L13.0252 14.3782Z"
-              fill="#71717a"
-            />
-          </svg>
+        <Link href="/pricing" className="text-sm text-gray-500 hover:text-gray-700">
+          Pricing
+        </Link>
+        <Link href="/projects" className="text-sm text-gray-500 hover:text-gray-700">
+          Projects
         </Link>
         <Link
           href="https://github.com/Nutlope/llamacoder"

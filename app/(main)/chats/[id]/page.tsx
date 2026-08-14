@@ -57,6 +57,8 @@ const getChatById = cache(async (id: string) => {
       title: true,
       llamaCoderVersion: true,
       shadcn: true,
+      framework: true,
+      supportsPreview: true,
       createdAt: true,
     },
   });

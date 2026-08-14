@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { ClerkProvider } from "@clerk/nextjs";
 import PlausibleProvider from "next-plausible";
 import "./globals.css";
 
-let title = "Llama Coder – AI Code Generator";
-let description = "Generate your next app with Llama 3.1 405B";
-let url = "https://llamacoder.io/";
-let ogimage = "https://llamacoder.io/og-image.png";
-let sitename = "llamacoder.io";
+let title = "vibecode.space - AI-Powered App Builder";
+let description = "Turn your idea into a working app with AI. React, Next.js, Vue, Svelte, Astro, and more.";
+let url = "https://vibecode.space/";
+let ogimage = "https://vibecode.space/og-image.png";
+let sitename = "vibecode.space";
 
 export const metadata: Metadata = {
   metadataBase: new URL(url),
@@ -38,12 +39,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full">
-      <head>
-        <PlausibleProvider domain="llamacoder.io" />
-      </head>
+    <ClerkProvider>
+      <html lang="en" className="h-full">
+        <head>
+          <PlausibleProvider domain="vibecode.space" />
+        </head>
 
-      {children}
-    </html>
+        {children}
+      </html>
+    </ClerkProvider>
   );
 }

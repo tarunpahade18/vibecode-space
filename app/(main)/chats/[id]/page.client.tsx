@@ -15,6 +15,7 @@ import {
   shouldAllowAutoFix,
 } from "@/lib/chat-auto-fix";
 import { createLocalChatTitle } from "@/lib/chat-title";
+import { FRAMEWORK_SUPPORTS_PREVIEW, type Framework } from "@/lib/framework-prompts";
 import { useRouter } from "next/navigation";
 import {
   memo,
@@ -55,7 +56,11 @@ export default function PageClient({ chat }: { chat: Chat }) {
   const [isShowingCodeViewer, setIsShowingCodeViewer] = useState(
     chat.messages.some((m) => m.role === "assistant"),
   );
-  const [activeTab, setActiveTab] = useState<"code" | "preview">("preview");
+  const framework = (chat.framework || "react") as Framework;
+  const supportsPreview = chat.supportsPreview ?? FRAMEWORK_SUPPORTS_PREVIEW[framework];
+  const [activeTab, setActiveTab] = useState<"code" | "preview">(
+    supportsPreview ? "preview" : "code"
+  );
   const router = useRouter();
   const isHandlingStreamRef = useRef(false);
   const isUpdatingTitleRef = useRef(false);
@@ -174,9 +179,9 @@ export default function PageClient({ chat }: { chat: Chat }) {
               setStreamText("");
               setStreamPromise(undefined);
               setActiveMessage(message);
-              // When streaming finishes, switch to preview mode and keep the viewer open
+              // When streaming finishes, switch to preview mode (if supported) or code mode
               setIsShowingCodeViewer(true);
-              setActiveTab("preview");
+              setActiveTab(supportsPreview ? "preview" : "code");
               router.refresh();
             });
           });

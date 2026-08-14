@@ -6,6 +6,7 @@ import {
 } from "./preview/files";
 import shadcnDocs from "./shadcn-docs";
 import { examples } from "./shadcn-examples";
+import { type Framework, getFrameworkPrompt } from "./framework-prompts";
 
 export type PromptConfig = {
   includeExamples: boolean;
@@ -49,6 +50,12 @@ export type PromptConfig = {
    * supports the Base UI-backed shadcn component kit only.
    */
   uiLibrary?: PreviewUiLibrary;
+  /**
+   * Target framework for code generation. Defaults to "react" for browser preview.
+   * Other frameworks (nextjs, astro, react-native) generate downloadable code
+   * without live preview.
+   */
+  framework?: Framework;
 };
 
 export const DEFAULT_PROMPT_CONFIG: PromptConfig = {
@@ -96,8 +103,16 @@ export const FENCE_SELF_CHECK_INSTRUCTION =
  * (clean, no few-shot examples, allowed stack generated from PREVIEW_DEPS) plus
  * the `inline` plan-first instruction. This is the locked winning config
  * (`minimal-v1` × `inline`) from the 2026-07-03 benchmark campaign.
+ *
+ * When a non-React framework is specified, returns the framework-specific prompt
+ * instead of the React preview prompt.
  */
-export function buildProductionCodingPrompt(): string {
+export function buildProductionCodingPrompt(framework?: Framework): string {
+  // For non-React frameworks, use the dedicated framework prompt
+  if (framework && framework !== "react") {
+    return getFrameworkPrompt(framework);
+  }
+
   // Ships the Base UI direction: allowed-stack generated from the Base UI deps,
   // the full Base UI component inventory listed, plus the inline plan-first
   // instruction. Benchmarked (minimal-v9 × inline × baseui, 2026-07-05): quality
@@ -152,14 +167,22 @@ export const HALLMARK_DESIGN_SECTION = dedent`
  * Sections (in order): identity, allowed stack, forbidden, output format,
  * renderer contract, guardrails, reasoning, then optional component docs and
  * examples. Component docs and examples are imported from the single sources
- * of truth (`./shadcn-docs`, `./shadcn-examples`) so they can never drift from
- * the current prompt — they are never pasted as copies.
+ * of truth (`./shadcn-docs`, `./shadcn-examples`) so they can never drift
+ * from the current prompt — they are never pasted as copies.
  *
  * The output-format section reproduces verbatim the code-fence convention that
  * `extractAllCodeBlocks` in `lib/utils.ts` parses (```tsx{path=src/App.tsx}),
  * so existing parsing keeps working unchanged.
+ *
+ * When `config.framework` is set to a non-React framework (nextjs, astro,
+ * react-native), the framework-specific prompt is returned instead.
  */
 export function buildMinimalCodingPrompt(config: PromptConfig): string {
+  // For non-React frameworks, use the dedicated framework prompt
+  if (config.framework && config.framework !== "react") {
+    return getFrameworkPrompt(config.framework);
+  }
+
   const allowedStack = buildAllowedStack();
 
   let prompt = dedent`

@@ -12,6 +12,9 @@ import {
   serializeBraintrustError,
 } from "@/lib/braintrust";
 import type { Span } from "braintrust";
+import type { Framework } from "@/lib/framework-prompts";
+import { FRAMEWORK_SUPPORTS_PREVIEW } from "@/lib/framework-prompts";
+import { getEnvVarsAsContext } from "@/lib/db/env-vars";
 
 export async function POST(request: NextRequest) {
   const logger = getBraintrustLogger();
@@ -19,8 +22,9 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { prompt, model, screenshotUrl } = body;
+    const { prompt, model, screenshotUrl, framework, projectId } = body;
     const resolvedModel = resolveModel(model);
+    const resolvedFramework: Framework = framework || "react";
     const chatId = createId();
 
     const createChat = async (rootSpan?: Span) => {
@@ -123,6 +127,18 @@ export async function POST(request: NextRequest) {
         userMessage = prompt;
       }
 
+      // Inject env var context if a project is provided
+      if (projectId) {
+        try {
+          const envContext = await getEnvVarsAsContext(projectId);
+          if (envContext) {
+            userMessage += `\n\nAvailable environment variables for this project:\n${envContext}\n\nUse these environment variable names in the generated code (e.g., process.env.STRIPE_KEY).`;
+          }
+        } catch (err) {
+          console.warn("Failed to load env vars for project:", err);
+        }
+      }
+
       const prisma = getPrisma();
       const lastMessageId = createId();
       const braintrustParent = await rootSpan?.export();
@@ -137,12 +153,15 @@ export async function POST(request: NextRequest) {
           title: createLocalChatTitle(prompt),
           braintrustParent,
           shadcn: true,
+          framework: resolvedFramework,
+          supportsPreview: FRAMEWORK_SUPPORTS_PREVIEW[resolvedFramework],
+          projectId: projectId || undefined,
           messages: {
             create: [
               {
                 id: createId(),
                 role: "system",
-                content: buildProductionCodingPrompt(),
+                content: buildProductionCodingPrompt(resolvedFramework),
                 position: 0,
               },
               {

@@ -18,6 +18,7 @@ import {
   parseReplySegments,
   toTitleCase,
 } from "@/lib/utils";
+import { FRAMEWORK_LABELS, FRAMEWORK_SUPPORTS_PREVIEW, type Framework } from "@/lib/framework-prompts";
 import { useState, useEffect } from "react";
 import type { Chat, Message } from "./page";
 import { Share } from "./share";
@@ -65,6 +66,8 @@ export default function CodeViewer({
   allowAutoFix?: boolean;
 }) {
   const streamAllFiles = extractAllCodeBlocks(streamText);
+  const framework = (chat.framework || "react") as Framework;
+  const supportsPreview = chat.supportsPreview ?? FRAMEWORK_SUPPORTS_PREVIEW[framework];
 
   // Extract the latest (possibly partial) code fence from the stream text
   function extractLatestStreamBlock(
@@ -340,14 +343,16 @@ export default function CodeViewer({
           >
             Code
           </button>
-          <button
-            onClick={() => onTabChange("preview")}
-            data-active={activeTab === "preview" ? true : undefined}
-            disabled={disabledControls}
-            className="inline-flex h-7 w-16 items-center justify-center rounded text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 data-[active]:bg-blue-500 data-[active]:text-white"
-          >
-            Preview
-          </button>
+          {supportsPreview && (
+            <button
+              onClick={() => onTabChange("preview")}
+              data-active={activeTab === "preview" ? true : undefined}
+              disabled={disabledControls}
+              className="inline-flex h-7 w-16 items-center justify-center rounded text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 data-[active]:bg-blue-500 data-[active]:text-white"
+            >
+              Preview
+            </button>
+          )}
         </div>
       </div>
 
@@ -380,7 +385,7 @@ export default function CodeViewer({
             </StickToBottom.Content>
           </StickToBottom>
         </div>
-        {files.length > 0 && (
+        {files.length > 0 && supportsPreview && (
           // Mounted as soon as files exist — even while streaming on the Code
           // tab — so the preview pre-warms in the background (bundle, vendor
           // fetches, tailwind CSS) and is ready the moment the tab opens.
@@ -404,6 +409,24 @@ export default function CodeViewer({
               allowAutoFix={allowAutoFix}
               isActivePane={activeTab === "preview"}
             />
+          </div>
+        )}
+        {files.length > 0 && !supportsPreview && (
+          <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
+            <div className="rounded-lg border border-gray-200 bg-gray-50 p-6 max-w-md">
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                {FRAMEWORK_LABELS[framework]} Project
+              </h3>
+              <p className="text-sm text-gray-600 mb-4">
+                This project uses <strong>{FRAMEWORK_LABELS[framework]}</strong> which requires
+                {framework === "nextjs" && " a Node.js server to run."}
+                {framework === "astro" && " a build step to generate static files."}
+                {framework === "react-native" && " a mobile emulator or device to preview."}
+              </p>
+              <p className="text-xs text-gray-500">
+                Download the files below to run this project locally.
+              </p>
+            </div>
           </div>
         )}
       </div>
