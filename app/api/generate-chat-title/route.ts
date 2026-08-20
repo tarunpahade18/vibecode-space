@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
       throw error;
     }
 
-    if (!chat || chat.project?.userId !== user.id) {
+    if (!chat || (chat.project && chat.project.userId !== user.id)) {
       await logBraintrustFailure(
         {
           name: "llamacoder.generate-chat-title",

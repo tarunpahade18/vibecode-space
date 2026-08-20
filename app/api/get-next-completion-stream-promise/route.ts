@@ -120,7 +120,7 @@ export async function POST(req: Request) {
     return new Response(null, { status: 404 });
   }
 
-  if (message.chat.project?.userId !== user.id) {
+  if (message.chat.project && message.chat.project.userId !== user.id) {
     return new Response(null, { status: 403 });
   }
 

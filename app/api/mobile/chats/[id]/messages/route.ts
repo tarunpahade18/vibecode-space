@@ -15,7 +15,10 @@ export async function GET(
   const chat = await prisma.chat.findFirst({
     where: {
       id,
-      project: { userId: user.id },
+      OR: [
+        { project: { userId: user.id } },
+        { projectId: null },
+      ],
     },
     include: {
       messages: { orderBy: { position: "asc" } },
