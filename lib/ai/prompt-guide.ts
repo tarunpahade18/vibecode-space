@@ -1,4 +1,4 @@
-import Together from "together-ai";
+import { createCompletion } from "@/lib/ai";
 
 export type QuestionOption = {
   label: string;
@@ -58,13 +58,11 @@ export async function analyzePrompt(
   prompt: string,
   existingContext?: string,
 ): Promise<AnalysisResult> {
-  const together = new Together();
-
   const contextBlock = existingContext
     ? `\n\nExisting context from previous answers:\n${existingContext}`
     : "";
 
-  const response = await together.chat.completions.create({
+  const result = await createCompletion({
     model: "zai-org/GLM-5.2",
     messages: [
       { role: "system", content: ANALYSIS_PROMPT },
@@ -75,10 +73,9 @@ export async function analyzePrompt(
     ],
     temperature: 0.3,
     max_tokens: 1000,
-    response_format: { type: "json_object" },
   });
 
-  const content = response.choices[0]?.message?.content || "{}";
+  const content = result.content || "{}";
 
   try {
     const parsed = JSON.parse(content);

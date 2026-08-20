@@ -2,7 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { Pool } from "@neondatabase/serverless";
 import { z } from "zod";
-import { createAIClient, getAIProvider } from "@/lib/ai";
+import { createOpenRouterStream, collectStreamText } from "@/lib/ai";
 import { resolveModel } from "@/lib/constants";
 import { requireAuth } from "@/lib/auth";
 import {
@@ -15,7 +15,6 @@ import {
 function optimizeMessagesForTokens(
   messages: { role: "system" | "user" | "assistant"; content: string }[],
 ): { role: "system" | "user" | "assistant"; content: string }[] {
-  // Strip code blocks from assistant messages except the last 2 to save tokens
   const assistantIndices: number[] = [];
   for (
     let i = messages.length - 1;
@@ -166,14 +165,8 @@ export async function POST(req: Request) {
     messages = [messages[0], messages[1], messages[2], ...messages.slice(-7)];
   }
 
-  const ai = createAIClient();
   const resolvedModel = resolveModel(model);
   const temperature = 0.4;
-  // 20000, up from the benchmarked 13000: chat USzt_maT7friospM hit the 13k
-  // cap mid-file on a detailed prompt, truncating the last fence — the file
-  // was dropped and the preview failed with "Cannot resolve". A cap is not a
-  // target, so typical generations are unaffected; only would-be truncations
-  // keep streaming (still well under the 300s maxDuration).
   const maxTokens = 20000;
   const inputMessages = messages.map((m) => ({
     role: m.role,
@@ -201,7 +194,7 @@ export async function POST(req: Request) {
         requestedModel: model,
         resolvedModel,
         model: resolvedModel,
-        provider: getAIProvider(),
+        provider: "openrouter",
         messageCount: inputMessages.length,
         promptChars,
         temperature,
@@ -210,9 +203,9 @@ export async function POST(req: Request) {
     },
   });
 
-  let stream: ReturnType<typeof ai.chat.completions.stream>;
+  let rawStream: ReadableStream;
   try {
-    stream = ai.chat.completions.stream({
+    rawStream = createOpenRouterStream({
       model: resolvedModel,
       messages: inputMessages,
       temperature,
@@ -231,55 +224,44 @@ export async function POST(req: Request) {
     throw error;
   }
 
-  stream.on("content", (delta) => {
-    if (!firstTokenMs && delta.length > 0) {
-      firstTokenMs = performance.now() - startedAt;
-      span?.log({
-        metrics: {
-          first_token_ms: firstTokenMs,
-        },
-      });
-    }
+  // Tee: one for response, one for collecting text + metrics
+  const [responseStream, collectStream] = rawStream.tee();
+
+  // Background: collect text, log to braintrust
+  collectStreamText(collectStream).then(async (finalText) => {
+    const totalMs = performance.now() - startedAt;
+    span?.log({
+      output: finalText,
+      metadata: {
+        completed: true,
+        outputChars: finalText?.length ?? 0,
+      },
+      metrics: {
+        first_token_ms: firstTokenMs,
+        total_generation_ms: totalMs,
+      },
+    });
+    span?.end();
+    await flushBraintrustSpan(span);
+  }).catch(async (error) => {
+    span?.log({
+      error: serializeBraintrustError(error),
+      metrics: {
+        first_token_ms: firstTokenMs,
+        total_generation_ms: performance.now() - startedAt,
+      },
+    });
+    span?.end();
+    await flushBraintrustSpan(span);
   });
 
-  stream
-    .finalContent()
-    .then(async (finalText) => {
-      const usage = await stream.totalUsage().catch(() => undefined);
-      const completion = await stream.finalChatCompletion().catch(() => undefined);
-      const finishReason = completion?.choices?.[0]?.finish_reason ?? null;
-      span?.log({
-        output: finalText,
-        metadata: {
-          completed: finishReason !== "length",
-          finish_reason: finishReason,
-          truncated: finishReason === "length",
-          outputChars: finalText?.length ?? 0,
-        },
-        metrics: {
-          first_token_ms: firstTokenMs,
-          total_generation_ms: performance.now() - startedAt,
-          prompt_tokens: usage?.prompt_tokens ?? 0,
-          completion_tokens: usage?.completion_tokens ?? 0,
-          tokens: usage?.total_tokens ?? 0,
-        },
-      });
-      span?.end();
-      await flushBraintrustSpan(span);
-    })
-    .catch(async (error) => {
-      span?.log({
-        error: serializeBraintrustError(error),
-        metrics: {
-          first_token_ms: firstTokenMs,
-          total_generation_ms: performance.now() - startedAt,
-        },
-      });
-      span?.end();
-      await flushBraintrustSpan(span);
-    });
-
-  return new Response(stream.toReadableStream());
+  return new Response(responseStream, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive",
+    },
+  });
 }
 
 export const runtime = "edge";

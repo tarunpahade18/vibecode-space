@@ -1,4 +1,4 @@
-import Together from "together-ai";
+import { createCompletion, createOpenRouterStream, collectStreamText } from "@/lib/ai";
 import { PLANNING_MODEL, resolveModel } from "./constants";
 import {
   getMainCodingPrompt,
@@ -109,19 +109,13 @@ export async function generateApp(
     throw new Error(`Unsupported archMode: ${archMode}`);
   }
 
-  const together = new Together(getTogetherOptions(config.heliconeSessionId));
   const startedAt = performance.now();
 
-  // archMode "none" mirrors the production default (quality "low"): the raw
-  // user prompt goes straight to the coding model with no planning call.
   let plan = prompt;
   let planUsage: TokenUsage | undefined;
 
-  // archMode "inline" behaves like "none" (no planning API call; the raw
-  // user prompt is the user message) but adds a short instruction to plan
-  // internally while keeping the response code-only.
   if (archMode === "separate") {
-    const planResponse = await together.chat.completions.create({
+    const planResult = await createCompletion({
       model: PLANNING_MODEL,
       messages: [
         {
@@ -136,18 +130,12 @@ export async function generateApp(
       temperature,
       max_tokens: 3000,
     });
-    plan = planResponse.choices[0].message?.content ?? prompt;
-    planUsage = planResponse.usage ?? undefined;
+    plan = planResult.content || prompt;
+    planUsage = planResult.usage;
   }
 
   let firstTokenMs = 0;
-  const codingStartedAt = performance.now();
 
-  // Resolve the minimal-prompt variant (if any) for the current promptVersion.
-  // `minimal-v1` uses the caller's config as-is (no variant); `minimal-v2`,
-  // `minimal-v3`, `minimal-v4`, `minimal-v5`, `minimal-v6`, `minimal-v7`, and `minimal-v3b` force their `promptVariant`
-  // onto the spread config. Anything else falls back to the legacy
-  // `getMainCodingPrompt`.
   const minimalVariant:
     | "v2"
     | "v3"
@@ -203,9 +191,6 @@ export async function generateApp(
             ? {
                 ...(config.promptConfig ?? DEFAULT_PROMPT_CONFIG),
                 promptVariant: minimalVariant,
-                // v9 is the Base UI variant — generate the allowed-stack from
-                // the Base UI deps too (not just the component list), so it
-                // matches the shipped production prompt exactly.
                 ...(promptVersion === "minimal-v9" ||
                 promptVersion === "minimal-v10" ||
                 promptVersion === "minimal-v11"
@@ -220,9 +205,8 @@ export async function generateApp(
     systemPrompt += "\n\n" + INLINE_PLAN_INSTRUCTION;
   }
 
-  const stream = together.chat.completions.stream({
+  const stream = createOpenRouterStream({
     model: resolveModel(model),
-    reasoning: { enabled: false },
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: plan },
@@ -231,18 +215,8 @@ export async function generateApp(
     max_tokens: maxTokens,
   });
 
-  stream.on("content", (delta) => {
-    if (!firstTokenMs && delta.length > 0) {
-      firstTokenMs = performance.now() - codingStartedAt;
-    }
-  });
-
-  const rawText = (await stream.finalContent()) ?? "";
+  const rawText = await collectStreamText(stream);
   const totalGenerationMs = performance.now() - startedAt;
-  const usage = addUsage(
-    planUsage,
-    await stream.totalUsage().catch(() => undefined),
-  );
   const files = extractAllCodeBlocks(rawText).map((file) => ({
     path: file.path,
     content: file.code,
@@ -263,35 +237,9 @@ export async function generateApp(
       totalGenerationMs,
     },
     tokens: {
-      input: usage.prompt_tokens ?? 0,
-      output: usage.completion_tokens ?? 0,
+      input: planUsage?.prompt_tokens ?? 0,
+      output: planUsage?.completion_tokens ?? 0,
     },
   };
 }
 
-function getTogetherOptions(
-  heliconeSessionId: string | undefined,
-): ConstructorParameters<typeof Together>[0] {
-  if (!process.env.HELICONE_API_KEY) return {};
-
-  return {
-    baseURL: "https://together.helicone.ai/v1",
-    defaultHeaders: {
-      "Helicone-Auth": `Bearer ${process.env.HELICONE_API_KEY}`,
-      "Helicone-Property-appname": "LlamaCoder Benchmark",
-      "Helicone-Session-Id": heliconeSessionId ?? "benchmark-generate-app",
-      "Helicone-Session-Name": "LlamaCoder Benchmark",
-    },
-  };
-}
-
-function addUsage(
-  left: TokenUsage | undefined,
-  right: TokenUsage | undefined,
-): Required<TokenUsage> {
-  return {
-    prompt_tokens: (left?.prompt_tokens ?? 0) + (right?.prompt_tokens ?? 0),
-    completion_tokens:
-      (left?.completion_tokens ?? 0) + (right?.completion_tokens ?? 0),
-  };
-}

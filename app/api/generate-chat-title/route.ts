@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAIClient, getAIProvider } from "@/lib/ai";
+import { createCompletion } from "@/lib/ai";
 import { getPrisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import {
@@ -13,10 +13,7 @@ import {
 } from "@/lib/braintrust";
 import type { Span } from "braintrust";
 
-const TITLE_MODEL =
-  getAIProvider() === "openrouter"
-    ? "anthropic/claude-3.5-haiku"
-    : "Qwen/Qwen3.5-9B";
+const TITLE_MODEL = "anthropic/claude-3.5-haiku";
 
 export async function POST(request: NextRequest) {
   const { user, response } = await requireAuth(request);
@@ -109,11 +106,8 @@ export async function POST(request: NextRequest) {
       }
 
       const startedAt = performance.now();
-      const ai = createAIClient();
-      const response = await ai.chat.completions.create({
+      const result = await createCompletion({
         model: TITLE_MODEL,
-        temperature: 0.2,
-        max_tokens: 24,
         messages: [
           {
             role: "system",
@@ -125,11 +119,13 @@ export async function POST(request: NextRequest) {
             content: chat.prompt,
           },
         ],
+        temperature: 0.2,
+        max_tokens: 24,
       });
-      const usage = response.usage ?? undefined;
+      const usage = result.usage;
 
       const generatedTitle = cleanGeneratedChatTitle(
-        response.choices[0].message?.content ?? "",
+        result.content,
         localTitle,
       );
 
@@ -142,7 +138,7 @@ export async function POST(request: NextRequest) {
         output: generatedTitle,
         metadata: {
           model: TITLE_MODEL,
-          provider: getAIProvider(),
+          provider: "openrouter",
         },
         metrics: {
           duration_ms: performance.now() - startedAt,
@@ -169,7 +165,7 @@ export async function POST(request: NextRequest) {
           route: "/api/generate-chat-title",
           chatId: chat.id,
           model: TITLE_MODEL,
-          provider: getAIProvider(),
+          provider: "openrouter",
         },
       },
     });

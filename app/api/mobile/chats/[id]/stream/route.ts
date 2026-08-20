@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireAuth } from "@/lib/auth";
 import { getPrisma } from "@/lib/prisma";
-import { createAIClient } from "@/lib/ai";
+import { createOpenRouterStream, collectStreamText } from "@/lib/ai";
 import { resolveModel } from "@/lib/constants";
 
 const requestSchema = z.object({
@@ -94,19 +94,21 @@ export async function POST(
     content: m.content,
   }));
 
-  const ai = createAIClient();
   const resolvedModel = resolveModel(model);
 
   try {
-    const stream = ai.chat.completions.stream({
+    const stream = createOpenRouterStream({
       model: resolvedModel,
       messages: inputMessages,
       temperature: 0.4,
       max_tokens: 20000,
     });
 
-    // Save the assistant message content once the stream completes.
-    stream.finalContent().then(async (finalText) => {
+    // Tee the stream: one for the response, one for collecting text
+    const [responseStream, collectStream] = stream.tee();
+
+    // Save assistant message once collected (fire and forget)
+    collectStreamText(collectStream).then(async (finalText) => {
       try {
         const lastPosition =
           (await prisma.message.findFirst({
@@ -127,7 +129,13 @@ export async function POST(
       }
     });
 
-    return new Response(stream.toReadableStream());
+    return new Response(responseStream, {
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        Connection: "keep-alive",
+      },
+    });
   } catch (error) {
     console.error("Stream error:", error);
     return new Response(

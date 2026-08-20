@@ -3,7 +3,7 @@ import { getPrisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { screenshotToCodePrompt } from "@/lib/prompts";
 import { buildProductionCodingPrompt } from "@/lib/prompt-config";
-import { createAIClient, getAIProvider } from "@/lib/ai";
+import { createCompletion } from "@/lib/ai";
 import { resolveModel } from "@/lib/constants";
 import { createLocalChatTitle } from "@/lib/chat-title";
 import {
@@ -36,17 +36,10 @@ export async function POST(request: NextRequest) {
         try {
           const describeScreenshot = async (span?: Span) => {
             const startedAt = performance.now();
-            const screenshotModel =
-              getAIProvider() === "openrouter"
-                ? "anthropic/claude-3.7-sonnet"
-                : "moonshotai/Kimi-K2.7-Code";
+            const screenshotModel = "anthropic/claude-3.7-sonnet";
 
-            const ai = createAIClient();
-            const screenshotResponse = await ai.chat.completions.create({
+            const result = await createCompletion({
               model: screenshotModel,
-              reasoning: { enabled: false },
-              temperature: 0.4,
-              max_tokens: 1000,
               messages: [
                 {
                   role: "user",
@@ -61,15 +54,17 @@ export async function POST(request: NextRequest) {
                   ],
                 },
               ],
+              temperature: 0.4,
+              max_tokens: 1000,
             });
 
-            const description = screenshotResponse.choices[0].message?.content;
-            const usage = screenshotResponse.usage ?? undefined;
+            const description = result.content;
+            const usage = result.usage;
             span?.log({
               output: description,
               metadata: {
                 model: screenshotModel,
-                provider: getAIProvider(),
+                provider: "openrouter",
               },
               metrics: {
                 duration_ms: performance.now() - startedAt,
@@ -90,11 +85,11 @@ export async function POST(request: NextRequest) {
                     prompt,
                     hasScreenshot: true,
                   },
-                  metadata: {
-                    chatId,
-                    route: "/api/create-chat",
-                    provider: getAIProvider(),
-                  },
+                      metadata: {
+                        chatId,
+                        route: "/api/create-chat",
+                        provider: "openrouter",
+                      },
                 },
               })
             : await describeScreenshot();

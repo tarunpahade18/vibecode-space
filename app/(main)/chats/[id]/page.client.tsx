@@ -27,7 +27,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { ChatCompletionStream } from "together-ai/lib/ChatCompletionStream.mjs";
 import ChatBox from "./chat-box";
 import ChatLog from "./chat-log";
 import CodeViewer from "./code-viewer";
@@ -119,73 +118,92 @@ export default function PageClient({ chat }: { chat: Chat }) {
       const stream = await streamPromise;
       let didPushToCode = false;
       let didPushToPreview = false;
+      let fullContent = "";
 
-      ChatCompletionStream.fromReadableStream(stream)
-        .on("content", (delta, content) => {
-          setStreamText(() => sanitizeAssistantOutput(content));
+      const reader = stream.getReader();
+      const decoder = new TextDecoder();
 
-          if (
-            !didPushToCode &&
-            parseReplySegments(content).some((seg) => seg.type === "file")
-          ) {
-            didPushToCode = true;
-            setIsShowingCodeViewer(true);
-            setActiveTab("code");
-          }
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
 
-          if (
-            !didPushToPreview &&
-            parseReplySegments(content).some(
-              (seg) => seg.type === "file" && !seg.isPartial,
-            )
-          ) {
-            didPushToPreview = true;
-            setIsShowingCodeViewer(true);
-          }
-        })
-        .on("finalContent", async (finalText) => {
-          finalText = sanitizeAssistantOutput(finalText);
-          startTransition(async () => {
-            // Get all previous assistant messages with files
-            const previousAssistantMessages = chat.messages.filter(
-              (m) =>
-                m.role === "assistant" &&
-                extractAllCodeBlocks(m.content).length > 0,
-            );
+        const chunk = decoder.decode(value, { stream: true });
+        for (const line of chunk.split("\n")) {
+          const trimmed = line.trim();
+          if (!trimmed || !trimmed.startsWith("data: ")) continue;
+          const data = trimmed.slice(6);
+          if (data === "[DONE]") continue;
+          try {
+            const parsed = JSON.parse(data);
+            const delta = parsed.choices?.[0]?.delta?.content;
+            if (delta) {
+              fullContent += delta;
+              const sanitized = sanitizeAssistantOutput(fullContent);
+              setStreamText(() => sanitized);
 
-            // Extract all files from previous messages
-            const previousFiles = previousAssistantMessages.flatMap((msg) =>
-              extractAllCodeBlocks(msg.content),
-            );
+              if (
+                !didPushToCode &&
+                parseReplySegments(fullContent).some((seg) => seg.type === "file")
+              ) {
+                didPushToCode = true;
+                setIsShowingCodeViewer(true);
+                setActiveTab("code");
+              }
 
-            // Extract files from current AI response
-            const currentFiles = extractAllCodeBlocks(finalText);
+              if (
+                !didPushToPreview &&
+                parseReplySegments(fullContent).some(
+                  (seg) => seg.type === "file" && !seg.isPartial,
+                )
+              ) {
+                didPushToPreview = true;
+                setIsShowingCodeViewer(true);
+              }
+            }
+          } catch {}
+        }
+      }
 
-            // Merge files (current overrides previous for same paths)
-            const fileMap = new Map();
-            previousFiles.forEach((file) => fileMap.set(file.path, file));
-            currentFiles.forEach((file) => fileMap.set(file.path, file));
-            const allFiles = Array.from(fileMap.values());
+      // Stream finished
+      const finalText = sanitizeAssistantOutput(fullContent);
+      startTransition(async () => {
+        // Get all previous assistant messages with files
+        const previousAssistantMessages = chat.messages.filter(
+          (m) =>
+            m.role === "assistant" &&
+            extractAllCodeBlocks(m.content).length > 0,
+        );
 
-            const message = await createMessage(
-              chat.id,
-              finalText, // Store original AI response content (only changed files)
-              "assistant",
-              allFiles, // Store cumulative files
-            );
+        // Extract all files from previous messages
+        const previousFiles = previousAssistantMessages.flatMap((msg) =>
+          extractAllCodeBlocks(msg.content),
+        );
 
-            startTransition(() => {
-              isHandlingStreamRef.current = false;
-              setStreamText("");
-              setStreamPromise(undefined);
-              setActiveMessage(message);
-              // When streaming finishes, switch to preview mode (if supported) or code mode
-              setIsShowingCodeViewer(true);
-              setActiveTab(supportsPreview ? "preview" : "code");
-              router.refresh();
-            });
-          });
-        });
+        // Extract files from current AI response
+        const currentFiles = extractAllCodeBlocks(finalText);
+
+        // Merge files (current overrides previous for same paths)
+        const fileMap = new Map();
+        previousFiles.forEach((file) => fileMap.set(file.path, file));
+        currentFiles.forEach((file) => fileMap.set(file.path, file));
+        const allFiles = Array.from(fileMap.values());
+
+        const message = await createMessage(
+          chat.id,
+          finalText, // Store original AI response content (only changed files)
+          "assistant",
+          allFiles, // Store cumulative files
+        );
+
+        isHandlingStreamRef.current = false;
+        setStreamText("");
+        setStreamPromise(undefined);
+        setActiveMessage(message);
+        // When streaming finishes, switch to preview mode (if supported) or code mode
+        setIsShowingCodeViewer(true);
+        setActiveTab(supportsPreview ? "preview" : "code");
+        router.refresh();
+      });
     }
 
     f();

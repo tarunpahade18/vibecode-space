@@ -1,5 +1,4 @@
 import fs from "node:fs/promises";
-import Together from "together-ai";
 
 export type JudgeResult = {
   model: string;
@@ -132,51 +131,56 @@ function parseJsonObject(content: string): any {
 }
 
 function createTogetherJudgeRequest(): JudgeRequest {
-  const together = new Together(getTogetherOptions());
-
   return {
     create: async (options) => {
-      const response = await together.chat.completions.create({
-        model: options.model,
-        reasoning: { enabled: false },
-        temperature: 0,
-        max_tokens: 1200,
-        messages: [
-          {
-            role: "user",
-            content: [
-              {
-                type: "text",
-                text: buildJudgePrompt(
-                  options.prompt,
-                  options.expectedBehavior,
-                ),
-              },
-              {
-                type: "image_url",
-                image_url: {
-                  url: `data:image/png;base64,${options.screenshotBase64}`,
+      const apiKey = process.env.OPENROUTER_API_KEY || process.env.TOGETHER_API_KEY;
+      const baseURL = process.env.OPENROUTER_API_KEY
+        ? "https://openrouter.ai/api/v1"
+        : "https://api.together.xyz/v1";
+
+      const res = await fetch(`${baseURL}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+          ...(process.env.OPENROUTER_API_KEY
+            ? {
+                "HTTP-Referer": "http://localhost:3000",
+                "X-Title": "LlamaCoder Benchmark",
+              }
+            : {}),
+        },
+        body: JSON.stringify({
+          model: options.model,
+          temperature: 0,
+          max_tokens: 1200,
+          messages: [
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text: buildJudgePrompt(
+                    options.prompt,
+                    options.expectedBehavior,
+                  ),
                 },
-              },
-            ],
-          },
-        ],
+                {
+                  type: "image_url",
+                  image_url: {
+                    url: `data:image/png;base64,${options.screenshotBase64}`,
+                  },
+                },
+              ],
+            },
+          ],
+        }),
       });
 
-      return response.choices[0].message?.content ?? "";
+      const json = await res.json();
+      return json.choices?.[0]?.message?.content ?? "";
     },
   };
 }
 
-function getTogetherOptions(): ConstructorParameters<typeof Together>[0] {
-  if (!process.env.HELICONE_API_KEY) return {};
 
-  return {
-    baseURL: "https://together.helicone.ai/v1",
-    defaultHeaders: {
-      "Helicone-Auth": `Bearer ${process.env.HELICONE_API_KEY}`,
-      "Helicone-Property-appname": "LlamaCoder Benchmark Judge",
-      "Helicone-Session-Name": "LlamaCoder Benchmark Judge",
-    },
-  };
-}

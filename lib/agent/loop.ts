@@ -1,4 +1,3 @@
-import Together from "together-ai";
 import { AGENT_TOOLS, ToolCall, executeTool } from "./tools";
 import { buildAgentSystemPrompt } from "./system-prompt";
 
@@ -20,6 +19,47 @@ export interface AgentStreamEvent {
   error?: string;
 }
 
+async function createToolCompletion(opts: {
+  model: string;
+  messages: Array<{ role: string; content: string; tool_call_id?: string; tool_calls?: Array<{ id: string; type: string; index: number; function: { name: string; arguments: string } }> }>;
+  tools: Array<{ type: string; function: { name: string; description: string; parameters: unknown } }>;
+  temperature: number;
+  max_tokens: number;
+}): Promise<{ content: string | null; tool_calls?: Array<{ id: string; function: { name: string; arguments: string } }>; usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number } }> {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) throw new Error("OPENROUTER_API_KEY is not configured.");
+
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+      "HTTP-Referer": process.env.OPENROUTER_REFERER || "http://localhost:3000",
+      "X-Title": process.env.OPENROUTER_APP_NAME || "VibecodeAI Mobile",
+    },
+    body: JSON.stringify({
+      model: opts.model,
+      messages: opts.messages,
+      tools: opts.tools,
+      temperature: opts.temperature,
+      max_tokens: opts.max_tokens,
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "Unknown error");
+    throw new Error(`OpenRouter error ${res.status}: ${errText}`);
+  }
+
+  const json = await res.json();
+  const choice = json.choices?.[0];
+  return {
+    content: choice?.message?.content ?? null,
+    tool_calls: choice?.message?.tool_calls,
+    usage: json.usage,
+  };
+}
+
 export async function* runAgentLoop(
   userMessage: string,
   sessionId: string,
@@ -28,19 +68,6 @@ export async function* runAgentLoop(
 ): AsyncGenerator<AgentStreamEvent> {
   const model = options.model || MODEL;
 
-  const together = new Together({
-    baseURL: process.env.HELICONE_API_KEY
-      ? "https://together.helicone.ai/v1"
-      : undefined,
-    defaultHeaders: process.env.HELICONE_API_KEY
-      ? {
-          "Helicone-Auth": `Bearer ${process.env.HELICONE_API_KEY}`,
-          "Helicone-Property-appname": "DevinClone",
-          "Helicone-Session-Id": sessionId,
-        }
-      : undefined,
-  });
-
   const messages: AgentMessage[] = [
     { role: "system", content: buildAgentSystemPrompt() },
     ...chatHistory,
@@ -48,7 +75,7 @@ export async function* runAgentLoop(
   ];
 
   for (let iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
-    const response = await together.chat.completions.create({
+    const response = await createToolCompletion({
       model,
       messages: messages.map((m) => {
         if (m.role === "tool") {
@@ -87,48 +114,40 @@ export async function* runAgentLoop(
       max_tokens: 4096,
     });
 
-    const choice = response.choices[0];
-    if (!choice?.message) {
+    if (!response.content && (!response.tool_calls || response.tool_calls.length === 0)) {
       yield { type: "error", error: "No response from model" };
       return;
     }
 
-    const assistantMessage = choice.message;
-
     // If the model wants to call tools
-    if (assistantMessage.tool_calls && assistantMessage.tool_calls.length > 0) {
-      // Yield text content if any
-      if (assistantMessage.content) {
-        yield { type: "text", content: assistantMessage.content };
+    if (response.tool_calls && response.tool_calls.length > 0) {
+      if (response.content) {
+        yield { type: "text", content: response.content };
       }
 
-      // Add assistant message to history
       messages.push({
         role: "assistant",
-        content: assistantMessage.content || "",
-        tool_calls: assistantMessage.tool_calls.map((tc) => ({
-          id: tc.id!,
-          name: tc.function!.name,
-          arguments: JSON.parse(tc.function!.arguments || "{}"),
+        content: response.content || "",
+        tool_calls: response.tool_calls.map((tc) => ({
+          id: tc.id,
+          name: tc.function.name,
+          arguments: JSON.parse(tc.function.arguments || "{}"),
         })),
       });
 
-      // Execute each tool call
-      for (const toolCall of assistantMessage.tool_calls) {
+      for (const toolCall of response.tool_calls) {
         const call: ToolCall = {
-          id: toolCall.id!,
-          name: toolCall.function!.name,
-          arguments: JSON.parse(toolCall.function!.arguments || "{}"),
+          id: toolCall.id,
+          name: toolCall.function.name,
+          arguments: JSON.parse(toolCall.function.arguments || "{}"),
         };
 
         yield { type: "tool_call", toolCall: call };
 
-        // Execute the tool
         const result = await executeTool(call, sessionId, options.githubToken);
 
         yield { type: "tool_result", toolResult: { name: call.name, output: result.output, isError: result.isError } };
 
-        // Add tool result to messages
         messages.push({
           role: "tool",
           content: result.output,
@@ -136,9 +155,8 @@ export async function* runAgentLoop(
         });
       }
     } else {
-      // No tool calls - the model is done
-      if (assistantMessage.content) {
-        yield { type: "text", content: assistantMessage.content };
+      if (response.content) {
+        yield { type: "text", content: response.content };
       }
 
       yield { type: "done" };
@@ -152,7 +170,6 @@ export async function* runAgentLoop(
 export function parseToolCallsFromStream(
   content: string,
 ): ToolCall[] {
-  // This is a fallback for parsing tool calls from text if the API doesn't use function calling
   const toolCalls: ToolCall[] = [];
   const toolCallRegex = /<tool_call>([\s\S]*?)<\/tool_call>/g;
   let match;
