@@ -1,28 +1,33 @@
 import { getPrisma } from "@/lib/prisma";
 
-export async function getUserByClerkId(clerkId: string) {
+export async function getUserByApiKey(apiKey: string) {
   const prisma = getPrisma();
-  return prisma.user.findUnique({ where: { clerkId } });
+  return prisma.user.findUnique({ where: { apiKey } });
 }
 
-export async function getOrCreateUser(data: {
-  clerkId: string;
-  email: string;
-  name?: string;
-  avatarUrl?: string;
-}) {
+export async function getUserById(id: string) {
+  const prisma = getPrisma();
+  return prisma.user.findUnique({ where: { id } });
+}
+
+export async function getOrCreateUserByApiKey(apiKey: string) {
   const prisma = getPrisma();
   const existing = await prisma.user.findUnique({
-    where: { clerkId: data.clerkId },
+    where: { apiKey },
   });
   if (existing) return existing;
-  return prisma.user.create({ data });
+  return prisma.user.create({
+    data: {
+      apiKey,
+      email: `user+${apiKey.slice(0, 16)}@localhost`,
+    },
+  });
 }
 
 export async function updateUser(
-  clerkId: string,
+  id: string,
   data: { name?: string; avatarUrl?: string; email?: string },
 ) {
   const prisma = getPrisma();
-  return prisma.user.update({ where: { clerkId }, data });
+  return prisma.user.update({ where: { id }, data });
 }

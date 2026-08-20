@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
-import { getOrCreateUser } from "@/lib/db/user";
+import { requireAuth } from "@/lib/auth";
 import {
   createPromptGuide,
   addPromptMessage,
@@ -16,18 +15,11 @@ import {
 
 // POST /api/guide - Start or continue a prompt guide conversation
 export async function POST(request: NextRequest) {
-  const { userId } = await auth();
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const { user, response } = await requireAuth(request);
+  if (response) return response;
 
   const body = await request.json();
   const { guideId, prompt, answer, questionIndex } = body;
-
-  const user = await getOrCreateUser({ clerkId: userId, email: "" });
-  if (!user) {
-    return NextResponse.json({ error: "User not found" }, { status: 404 });
-  }
 
   // Start a new guide
   if (!guideId && prompt) {
@@ -61,7 +53,6 @@ export async function POST(request: NextRequest) {
     }
 
     // Ask questions
-    const firstQuestion = analysis.questions[0];
     await addPromptMessage(guide.id, {
       role: "question",
       content: analysis.summary || "I have a few questions to build this perfectly:",
@@ -181,10 +172,8 @@ export async function POST(request: NextRequest) {
 
 // GET /api/guide?id=xxx - Get guide status
 export async function GET(request: NextRequest) {
-  const { userId } = await auth();
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const { response } = await requireAuth(request);
+  if (response) return response;
 
   const { searchParams } = new URL(request.url);
   const guideId = searchParams.get("id");

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import Together from "together-ai";
+import { createAIClient, getAIProvider } from "@/lib/ai";
 import { getPrisma } from "@/lib/prisma";
+import { requireAuth } from "@/lib/auth";
 import {
   cleanGeneratedChatTitle,
   createLocalChatTitle,
@@ -12,9 +13,15 @@ import {
 } from "@/lib/braintrust";
 import type { Span } from "braintrust";
 
-const TITLE_MODEL = "Qwen/Qwen3.5-9B";
+const TITLE_MODEL =
+  getAIProvider() === "openrouter"
+    ? "anthropic/claude-3.5-haiku"
+    : "Qwen/Qwen3.5-9B";
 
 export async function POST(request: NextRequest) {
+  const { user, response } = await requireAuth(request);
+  if (response) return response;
+
   const logger = getBraintrustLogger();
 
   try {
@@ -47,6 +54,9 @@ export async function POST(request: NextRequest) {
           prompt: true,
           title: true,
           braintrustParent: true,
+          project: {
+            select: { userId: true },
+          },
         },
       });
     } catch (error) {
@@ -67,7 +77,7 @@ export async function POST(request: NextRequest) {
       throw error;
     }
 
-    if (!chat) {
+    if (!chat || chat.project?.userId !== user.id) {
       await logBraintrustFailure(
         {
           name: "llamacoder.generate-chat-title",
@@ -98,24 +108,12 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ title: chat.title, skipped: true });
       }
 
-      let options: ConstructorParameters<typeof Together>[0] = {};
-      if (process.env.HELICONE_API_KEY) {
-        options.baseURL = "https://together.helicone.ai/v1";
-        options.defaultHeaders = {
-          "Helicone-Auth": `Bearer ${process.env.HELICONE_API_KEY}`,
-          "Helicone-Property-appname": "LlamaCoder",
-          "Helicone-Session-Id": chat.id,
-          "Helicone-Session-Name": "LlamaCoder Chat Title",
-        };
-      }
-
       const startedAt = performance.now();
-      const together = new Together(options);
-      const response = await together.chat.completions.create({
+      const ai = createAIClient();
+      const response = await ai.chat.completions.create({
         model: TITLE_MODEL,
         temperature: 0.2,
         max_tokens: 24,
-        chat_template_kwargs: { enable_thinking: false },
         messages: [
           {
             role: "system",
@@ -144,7 +142,7 @@ export async function POST(request: NextRequest) {
         output: generatedTitle,
         metadata: {
           model: TITLE_MODEL,
-          provider: "together",
+          provider: getAIProvider(),
         },
         metrics: {
           duration_ms: performance.now() - startedAt,
@@ -171,7 +169,7 @@ export async function POST(request: NextRequest) {
           route: "/api/generate-chat-title",
           chatId: chat.id,
           model: TITLE_MODEL,
-          provider: "together",
+          provider: getAIProvider(),
         },
       },
     });

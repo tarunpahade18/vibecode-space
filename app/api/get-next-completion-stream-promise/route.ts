@@ -2,8 +2,9 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { Pool } from "@neondatabase/serverless";
 import { z } from "zod";
-import Together from "together-ai";
+import { createAIClient, getAIProvider } from "@/lib/ai";
 import { resolveModel } from "@/lib/constants";
+import { requireAuth } from "@/lib/auth";
 import {
   flushBraintrustSpan,
   logBraintrustFailure,
@@ -43,6 +44,10 @@ const requestSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const request = req as unknown as import("next/server").NextRequest;
+  const { user, response } = await requireAuth(request);
+  if (response) return response;
+
   const neon = new Pool({ connectionString: process.env.DATABASE_URL });
   const adapter = new PrismaNeon(neon);
   const prisma = new PrismaClient({ adapter });
@@ -72,8 +77,10 @@ export async function POST(req: Request) {
       where: { id: messageId },
       include: {
         chat: {
-          select: {
-            braintrustParent: true,
+          include: {
+            project: {
+              select: { userId: true },
+            },
           },
         },
       },
@@ -112,6 +119,10 @@ export async function POST(req: Request) {
       new Error("Message not found"),
     );
     return new Response(null, { status: 404 });
+  }
+
+  if (message.chat.project?.userId !== user.id) {
+    return new Response(null, { status: 403 });
   }
 
   let messages;
@@ -155,18 +166,7 @@ export async function POST(req: Request) {
     messages = [messages[0], messages[1], messages[2], ...messages.slice(-7)];
   }
 
-  let options: ConstructorParameters<typeof Together>[0] = {};
-  if (process.env.HELICONE_API_KEY) {
-    options.baseURL = "https://together.helicone.ai/v1";
-    options.defaultHeaders = {
-      "Helicone-Auth": `Bearer ${process.env.HELICONE_API_KEY}`,
-      "Helicone-Property-appname": "LlamaCoder",
-      "Helicone-Session-Id": message.chatId,
-      "Helicone-Session-Name": "LlamaCoder Chat",
-    };
-  }
-
-  const together = new Together(options);
+  const ai = createAIClient();
   const resolvedModel = resolveModel(model);
   const temperature = 0.4;
   // 20000, up from the benchmarked 13000: chat USzt_maT7friospM hit the 13k
@@ -201,7 +201,7 @@ export async function POST(req: Request) {
         requestedModel: model,
         resolvedModel,
         model: resolvedModel,
-        provider: "together",
+        provider: getAIProvider(),
         messageCount: inputMessages.length,
         promptChars,
         temperature,
@@ -210,11 +210,10 @@ export async function POST(req: Request) {
     },
   });
 
-  let stream: ReturnType<typeof together.chat.completions.stream>;
+  let stream: ReturnType<typeof ai.chat.completions.stream>;
   try {
-    stream = together.chat.completions.stream({
+    stream = ai.chat.completions.stream({
       model: resolvedModel,
-      reasoning: { enabled: false },
       messages: inputMessages,
       temperature,
       max_tokens: maxTokens,

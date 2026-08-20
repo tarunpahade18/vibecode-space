@@ -1,28 +1,40 @@
-// Legacy model IDs → current serverless replacements. resolveModel() maps these
-// so existing chats/DB rows that reference an old ID keep working.
+// Legacy model IDs → OpenRouter replacements. resolveModel() maps these so
+// existing chats/DB rows that reference an old Together/OpenAI ID keep working.
 export const MODEL_ALIASES: Record<string, string> = {
-  "zai-org/GLM-4.6": "zai-org/GLM-5.2",
-  "zai-org/GLM-5": "zai-org/GLM-5.2",
-  "zai-org/GLM-5.1": "zai-org/GLM-5.2",
-  "Qwen/Qwen2.5-Coder-32B-Instruct": "zai-org/GLM-5.2",
-  "MiniMaxAI/MiniMax-M2.5": "MiniMaxAI/MiniMax-M3",
-  "MiniMaxAI/MiniMax-M2.7": "MiniMaxAI/MiniMax-M3",
-  "moonshotai/Kimi-K2.5": "moonshotai/Kimi-K2.7-Code",
-  "moonshotai/Kimi-K2-Instruct-0905": "moonshotai/Kimi-K2.7-Code",
-  "deepseek-ai/DeepSeek-V3.1": "moonshotai/Kimi-K2.7-Code",
-  "Qwen/Qwen3-Coder-Next-FP8": "Qwen/Qwen3-235B-A22B-Instruct-2507-FP8",
-  "Qwen/Qwen3-Coder-480B-A35B-Instruct-FP8": "Qwen/Qwen3-235B-A22B-Instruct-2507-FP8",
-  "Qwen/Qwen3-235B-A22B-Instruct-2507-tput": "Qwen/Qwen3-235B-A22B-Instruct-2507-FP8",
+  // Together → OpenRouter
+  "zai-org/GLM-4.6": "anthropic/claude-3.5-sonnet",
+  "zai-org/GLM-5": "anthropic/claude-3.7-sonnet",
+  "zai-org/GLM-5.1": "anthropic/claude-3.7-sonnet",
+  "zai-org/GLM-5.2": "anthropic/claude-3.7-sonnet",
+  "Qwen/Qwen2.5-Coder-32B-Instruct": "qwen/qwen-2.5-coder-32b-instruct",
+  "MiniMaxAI/MiniMax-M2.5": "meta-llama/llama-3.3-70b-instruct",
+  "MiniMaxAI/MiniMax-M2.7": "meta-llama/llama-3.3-70b-instruct",
+  "MiniMaxAI/MiniMax-M3": "meta-llama/llama-3.3-70b-instruct",
+  "moonshotai/Kimi-K2.5": "anthropic/claude-3.7-sonnet",
+  "moonshotai/Kimi-K2-Instruct-0905": "anthropic/claude-3.7-sonnet",
+  "moonshotai/Kimi-K2.6": "anthropic/claude-3.7-sonnet",
+  "moonshotai/Kimi-K2.7-Code": "anthropic/claude-3.7-sonnet",
+  "deepseek-ai/DeepSeek-V3.1": "deepseek/deepseek-chat",
+  "deepseek-ai/DeepSeek-V3": "deepseek/deepseek-chat",
+  "Qwen/Qwen3-Coder-Next-FP8": "anthropic/claude-3.7-sonnet",
+  "Qwen/Qwen3-Coder-480B-A35B-Instruct-FP8": "anthropic/claude-3.7-sonnet",
+  "Qwen/Qwen3-235B-A22B-Instruct-2507-FP8": "anthropic/claude-3.7-sonnet",
+  "Qwen/Qwen3-235B-A22B-Instruct-2507-tput": "anthropic/claude-3.7-sonnet",
+  "Qwen/Qwen3.7-Max": "anthropic/claude-3.7-sonnet",
+  "nvidia/nemotron-3-ultra-550b-a55b": "anthropic/claude-3.7-sonnet",
+  "meta-llama/Llama-3.3-70B-Instruct-Turbo": "meta-llama/llama-3.3-70b-instruct",
+  // OpenAI-style IDs → OpenRouter
+  "gpt-4o": "openai/gpt-4o",
+  "gpt-4o-mini": "openai/gpt-4o-mini",
+  "claude-3.5-sonnet": "anthropic/claude-3.5-sonnet",
+  "claude-3.7-sonnet": "anthropic/claude-3.7-sonnet",
 };
 
 export function resolveModel(model: string): string {
   return MODEL_ALIASES[model] ?? model;
 }
 
-// Model used for the high-quality "software architect" plan step in
-// create-chat. Must support non-streaming completions (create-chat calls it
-// with stream=false). Qwen3-Coder-* are now non-serverless on Together.
-export const PLANNING_MODEL = "Qwen/Qwen3-235B-A22B-Instruct-2507-FP8";
+export const PLANNING_MODEL = "anthropic/claude-3.7-sonnet";
 
 export type ModelOption = {
   label: string;
@@ -32,57 +44,39 @@ export type ModelOption = {
   note?: string;
 };
 
-// Selectable (non-hidden) models are the fast, reliable set plus Nemotron 3
-// Ultra (fast on serverless). Qwen3.7 Max, MiniMax M3 and the old Qwen 3 235B
-// were dropped from the picker for slow/inconsistent serverless throughput,
-// but stay here as hidden entries so existing chats and MODEL_ALIASES keep
-// resolving them.
 export const MODELS: ModelOption[] = [
   {
-    label: "GLM 5.2",
-    value: "zai-org/GLM-5.2",
+    label: "Claude 3.7 Sonnet",
+    value: "anthropic/claude-3.7-sonnet",
   },
   {
-    label: "Kimi K2.7 Code",
-    value: "moonshotai/Kimi-K2.7-Code",
+    label: "Claude 3.5 Sonnet",
+    value: "anthropic/claude-3.5-sonnet",
   },
   {
-    label: "Kimi K2.6",
-    value: "moonshotai/Kimi-K2.6",
+    label: "GPT-4o",
+    value: "openai/gpt-4o",
   },
   {
-    label: "Nemotron 3 Ultra",
-    value: "nvidia/nemotron-3-ultra-550b-a55b",
+    label: "GPT-4o Mini",
+    value: "openai/gpt-4o-mini",
   },
   {
-    label: "Qwen3.7 Max",
-    value: "Qwen/Qwen3.7-Max",
-    hidden: true,
-  },
-  {
-    label: "MiniMax M3",
-    value: "MiniMaxAI/MiniMax-M3",
-    hidden: true,
-  },
-  {
-    label: "Qwen 3 235B",
-    value: "Qwen/Qwen3-235B-A22B-Instruct-2507-FP8",
-    hidden: true,
+    label: "Gemini 2.5 Flash",
+    value: "google/gemini-2.5-flash-preview",
   },
   {
     label: "DeepSeek V3",
-    value: "deepseek-ai/DeepSeek-V3",
-    hidden: true,
-  },
-  {
-    label: "Qwen 3 235B",
-    value: "Qwen/Qwen3-235B-A22B-Instruct-2507-tput",
-    hidden: true,
+    value: "deepseek/deepseek-chat",
+    note: "reasoning",
   },
   {
     label: "Llama 3.3 70B",
-    value: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
-    hidden: true,
+    value: "meta-llama/llama-3.3-70b-instruct",
+  },
+  {
+    label: "Qwen 2.5 Coder",
+    value: "qwen/qwen-2.5-coder-32b-instruct",
   },
 ];
 

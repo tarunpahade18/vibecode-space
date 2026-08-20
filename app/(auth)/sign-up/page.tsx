@@ -1,6 +1,36 @@
-import { SignUp } from "@clerk/nextjs";
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 export default function SignUpPage() {
+  const [apiKey, setApiKey] = useState("");
+  const [error, setError] = useState("");
+  const router = useRouter();
+
+  const handleSignUp = async () => {
+    setError("");
+    const trimmed = apiKey.trim();
+    if (!trimmed) {
+      setError("Please enter an API key to generate your account.");
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/projects", {
+        headers: { Authorization: `Bearer ${trimmed}` },
+      });
+      if (res.ok) {
+        localStorage.setItem("vibecode_api_key", trimmed);
+        router.push("/");
+      } else {
+        setError("Could not create account. Key may already be in use.");
+      }
+    } catch {
+      setError("Could not reach server. Check your connection.");
+    }
+  };
+
   return (
     <div className="flex min-h-screen">
       {/* Sidebar */}
@@ -9,44 +39,7 @@ export default function SignUpPage() {
           <h1 className="text-4xl font-bold text-white">
             vibecode<span className="font-light text-white/70">.space</span>
           </h1>
-          <p className="mt-2 text-xl text-violet-100">
-            Start Building Today
-          </p>
-        </div>
-        <div className="space-y-6">
-          <div className="flex items-start space-x-4">
-            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white/20">
-              <svg className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
-              </svg>
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-white">Pro Plan - $219/month</h3>
-              <p className="text-violet-100">Unlimited generations, priority support</p>
-            </div>
-          </div>
-          <div className="flex items-start space-x-4">
-            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white/20">
-              <svg className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-white">All Frameworks</h3>
-              <p className="text-violet-100">React, Next.js, Vue, Svelte, Nuxt, Astro</p>
-            </div>
-          </div>
-          <div className="flex items-start space-x-4">
-            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white/20">
-              <svg className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
-              </svg>
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-white">Built-in Database</h3>
-              <p className="text-violet-100">Store env vars, connect to your backend</p>
-            </div>
-          </div>
+          <p className="mt-2 text-xl text-violet-100">Start Building Today</p>
         </div>
         <div className="mt-12 border-t border-white/20 pt-8">
           <p className="text-sm text-violet-200">
@@ -59,25 +52,50 @@ export default function SignUpPage() {
       <div className="flex w-full items-center justify-center bg-gray-50 lg:w-2/3">
         <div className="w-full max-w-md px-8">
           <div className="mb-8 text-center lg:text-left">
-            <h2 className="text-3xl font-bold text-gray-900">Create your account</h2>
+            <h2 className="text-3xl font-bold text-gray-900">
+              Create your account
+            </h2>
             <p className="mt-2 text-gray-600">
-              Start building full-stack apps with vibecode.space
+              Enter an API key to get started
             </p>
           </div>
-          <SignUp
-            routing="path"
-            path="/sign-up"
-            signInUrl="/sign-in"
-            appearance={{
-              elements: {
-                rootBox: "mx-auto",
-                card: "shadow-lg",
-              },
-            }}
-          />
+
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                API Key
+              </label>
+              <input
+                type="text"
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+                placeholder="Generate or enter your API key"
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 focus:border-violet-500 focus:ring-2 focus:ring-violet-500 focus:outline-none"
+                onKeyDown={(e) => e.key === "Enter" && handleSignUp()}
+              />
+              <p className="mt-1 text-xs text-gray-400">
+                Use any string (e.g. a UUID). Your user record will be created automatically.
+              </p>
+            </div>
+
+            {error && (
+              <p className="text-sm text-red-600">{error}</p>
+            )}
+
+            <button
+              onClick={handleSignUp}
+              className="w-full rounded-lg bg-violet-600 px-4 py-3 font-medium text-white hover:bg-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2"
+            >
+              Get Started
+            </button>
+          </div>
+
           <p className="mt-6 text-center text-sm text-gray-500">
             Already have an account?{" "}
-            <a href="/sign-in" className="font-medium text-violet-600 hover:text-violet-500">
+            <a
+              href="/sign-in"
+              className="font-medium text-violet-600 hover:text-violet-500"
+            >
               Sign in
             </a>
           </p>

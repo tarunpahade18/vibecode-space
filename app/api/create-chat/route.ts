@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPrisma } from "@/lib/prisma";
+import { requireAuth } from "@/lib/auth";
 import { screenshotToCodePrompt } from "@/lib/prompts";
 import { buildProductionCodingPrompt } from "@/lib/prompt-config";
-import Together from "together-ai";
+import { createAIClient, getAIProvider } from "@/lib/ai";
 import { resolveModel } from "@/lib/constants";
 import { createLocalChatTitle } from "@/lib/chat-title";
 import {
@@ -17,6 +18,8 @@ import { FRAMEWORK_SUPPORTS_PREVIEW } from "@/lib/framework-prompts";
 import { getEnvVarsAsContext } from "@/lib/db/env-vars";
 
 export async function POST(request: NextRequest) {
+  const { user, response } = await requireAuth(request);
+  if (response) return response;
   const logger = getBraintrustLogger();
   let traceStarted = false;
 
@@ -33,20 +36,13 @@ export async function POST(request: NextRequest) {
         try {
           const describeScreenshot = async (span?: Span) => {
             const startedAt = performance.now();
-            const screenshotModel = "moonshotai/Kimi-K2.7-Code";
-            let options: ConstructorParameters<typeof Together>[0] = {};
-            if (process.env.HELICONE_API_KEY) {
-              options.baseURL = "https://together.helicone.ai/v1";
-              options.defaultHeaders = {
-                "Helicone-Auth": `Bearer ${process.env.HELICONE_API_KEY}`,
-                "Helicone-Property-appname": "LlamaCoder",
-                "Helicone-Session-Id": chatId,
-                "Helicone-Session-Name": "LlamaCoder Chat",
-              };
-            }
+            const screenshotModel =
+              getAIProvider() === "openrouter"
+                ? "anthropic/claude-3.7-sonnet"
+                : "moonshotai/Kimi-K2.7-Code";
 
-            const together = new Together(options);
-            const screenshotResponse = await together.chat.completions.create({
+            const ai = createAIClient();
+            const screenshotResponse = await ai.chat.completions.create({
               model: screenshotModel,
               reasoning: { enabled: false },
               temperature: 0.4,
@@ -73,7 +69,7 @@ export async function POST(request: NextRequest) {
               output: description,
               metadata: {
                 model: screenshotModel,
-                provider: "together",
+                provider: getAIProvider(),
               },
               metrics: {
                 duration_ms: performance.now() - startedAt,
@@ -97,7 +93,7 @@ export async function POST(request: NextRequest) {
                   metadata: {
                     chatId,
                     route: "/api/create-chat",
-                    provider: "together",
+                    provider: getAIProvider(),
                   },
                 },
               })
@@ -129,6 +125,16 @@ export async function POST(request: NextRequest) {
 
       // Inject env var context if a project is provided
       if (projectId) {
+        const prisma = getPrisma();
+        const project = await prisma.project.findFirst({
+          where: { id: projectId, userId: user.id },
+        });
+        if (!project) {
+          return NextResponse.json(
+            { error: "Project not found" },
+            { status: 404 },
+          );
+        }
         try {
           const envContext = await getEnvVarsAsContext(projectId);
           if (envContext) {

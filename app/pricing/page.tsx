@@ -1,12 +1,16 @@
 "use client";
 
-import { SignInButton, useUser } from "@clerk/nextjs";
 import Link from "next/link";
+import { useState, useEffect } from "react";
 import { products } from "@/lib/products";
 
 export default function PricingPage() {
-  const { isSignedIn } = useUser();
+  const [isSignedIn, setIsSignedIn] = useState(false);
   const proPlan = products[0];
+
+  useEffect(() => {
+    setIsSignedIn(!!localStorage.getItem("vibecode_api_key"));
+  }, []);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -19,16 +23,10 @@ export default function PricingPage() {
             </span>
           </Link>
           <nav className="flex items-center space-x-6">
-            <Link
-              href="/"
-              className="text-gray-600 hover:text-gray-900"
-            >
+            <Link href="/" className="text-gray-600 hover:text-gray-900">
               Home
             </Link>
-            <Link
-              href="/pricing"
-              className="text-gray-600 hover:text-gray-900"
-            >
+            <Link href="/pricing" className="text-gray-600 hover:text-gray-900">
               Pricing
             </Link>
             {isSignedIn ? (
@@ -39,11 +37,12 @@ export default function PricingPage() {
                 Dashboard
               </Link>
             ) : (
-              <SignInButton mode="modal">
-                <button className="rounded-lg bg-purple-600 px-4 py-2 text-white hover:bg-purple-700">
-                  Sign In
-                </button>
-              </SignInButton>
+              <Link
+                href="/sign-in"
+                className="rounded-lg bg-purple-600 px-4 py-2 text-white hover:bg-purple-700"
+              >
+                Sign In
+              </Link>
             )}
           </nav>
         </div>
@@ -109,11 +108,12 @@ export default function PricingPage() {
                   Subscribe Now
                 </a>
               ) : (
-                <SignInButton mode="modal">
-                  <button className="block w-full rounded-lg bg-purple-600 py-3 text-center text-lg font-semibold text-white shadow-md transition hover:bg-purple-700">
-                    Get Started
-                  </button>
-                </SignInButton>
+                <Link
+                  href="/sign-in"
+                  className="block w-full rounded-lg bg-purple-600 py-3 text-center text-lg font-semibold text-white shadow-md transition hover:bg-purple-700"
+                >
+                  Get Started
+                </Link>
               )}
 
               <p className="mt-4 text-center text-sm text-gray-500">

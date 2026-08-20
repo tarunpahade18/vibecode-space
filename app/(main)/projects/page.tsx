@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import Header from "@/components/header";
 
@@ -25,7 +24,6 @@ const FRAMEWORKS = [
 ];
 
 export default function ProjectsPage() {
-  const { isSignedIn } = useUser();
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -35,21 +33,31 @@ export default function ProjectsPage() {
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    if (!isSignedIn) return;
-    fetch("/api/projects")
+    const key = localStorage.getItem("vibecode_api_key");
+    if (!key) {
+      setLoading(false);
+      return;
+    }
+    fetch("/api/projects", {
+      headers: { Authorization: `Bearer ${key}` },
+    })
       .then((r) => r.json())
       .then((data) => {
         setProjects(data);
         setLoading(false);
       });
-  }, [isSignedIn]);
+  }, []);
 
   const handleCreate = async () => {
     if (!newName.trim()) return;
     setCreating(true);
+    const key = localStorage.getItem("vibecode_api_key") || "";
     const res = await fetch("/api/projects", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
       body: JSON.stringify({
         name: newName,
         description: newDesc,
@@ -66,7 +74,11 @@ export default function ProjectsPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this project? This cannot be undone.")) return;
-    await fetch(`/api/projects/${id}`, { method: "DELETE" });
+    const key = localStorage.getItem("vibecode_api_key") || "";
+    await fetch(`/api/projects/${id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${key}` },
+    });
     setProjects(projects.filter((p) => p.id !== id));
   };
 

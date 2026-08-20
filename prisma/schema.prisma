@@ -129,8 +129,11 @@ model AgentMessage {
 
 model User {
   id        String   @id @default(nanoid(16))
-  clerkId   String   @unique
-  email     String
+  // Legacy Clerk identifier. Kept for existing accounts; new API-key users leave it null.
+  clerkId   String?  @unique
+  // API key used by the mobile app and the new token-based web auth.
+  apiKey    String?  @unique
+  email     String?
   name      String?
   avatarUrl String?
   createdAt DateTime @default(now())
@@ -140,6 +143,7 @@ model User {
   promptGuides PromptGuide[]
 
   @@index([clerkId])
+  @@index([apiKey])
 }
 
 model Project {
