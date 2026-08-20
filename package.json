@@ -20,7 +20,6 @@
     "@base-ui/utils": "0.3.1",
     "@conform-to/zod": "^1.2.2",
     "@date-fns/tz": "1.5.0",
-    "@dodopayments/nextjs": "^0.3.7",
     "@floating-ui/react-dom": "2.1.8",
     "@floating-ui/utils": "0.2.11",
     "@headlessui/react": "^2.2.0",
