@@ -21,7 +21,8 @@ export const MODEL_ALIASES: Record<string, string> = {
   "Qwen/Qwen3-235B-A22B-Instruct-2507-FP8": "anthropic/claude-3.7-sonnet",
   "Qwen/Qwen3-235B-A22B-Instruct-2507-tput": "anthropic/claude-3.7-sonnet",
   "Qwen/Qwen3.7-Max": "anthropic/claude-3.7-sonnet",
-  "nvidia/nemotron-3-ultra-550b-a55b": "anthropic/claude-3.7-sonnet",
+  "nvidia/nemotron-3-ultra-550b-a55b": "nvidia/nemotron-3.5-lightning:free",
+  "nvidia/nemotron-3-ultra-550b-a55b:free": "nvidia/nemotron-3.5-lightning:free",
   "meta-llama/Llama-3.3-70B-Instruct-Turbo": "meta-llama/llama-3.3-70b-instruct",
   // OpenAI-style IDs → OpenRouter
   "gpt-4o": "openai/gpt-4o",
@@ -34,7 +35,7 @@ export function resolveModel(model: string): string {
   return MODEL_ALIASES[model] ?? model;
 }
 
-export const PLANNING_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
+export const PLANNING_MODEL = "nvidia/nemotron-3.5-lightning:free";
 
 export type ModelOption = {
   label: string;
@@ -46,8 +47,8 @@ export type ModelOption = {
 
 export const MODELS: ModelOption[] = [
   {
-    label: "Nemotron 3 Ultra (Free)",
-    value: "nvidia/nemotron-3-ultra-550b-a55b:free",
+    label: "Nemotron 3.5 Lightning (Free)",
+    value: "nvidia/nemotron-3.5-lightning:free",
   },
   {
     label: "Claude 3.7 Sonnet",

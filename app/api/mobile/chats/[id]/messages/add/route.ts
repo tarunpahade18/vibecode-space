@@ -33,7 +33,13 @@ export async function POST(
   const prisma = getPrisma();
 
   const chat = await prisma.chat.findFirst({
-    where: { id: chatId, project: { userId: user.id } },
+    where: {
+      id: chatId,
+      OR: [
+        { project: { userId: user.id } },
+        { projectId: null },
+      ],
+    },
   });
   if (!chat) {
     return NextResponse.json({ error: "Chat not found" }, { status: 404 });
