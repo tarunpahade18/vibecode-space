@@ -45,11 +45,14 @@ export function middleware(request: NextRequest) {
       "Content-Type, Authorization, X-Dev-User-Id"
     );
 
-    // Public API routes
+    // Public API routes (auth handled inside each route via requireAuth)
     if (
       pathname.startsWith("/api/health") ||
       pathname.startsWith("/api/mobile") ||
-      pathname.startsWith("/api/webhook")
+      pathname.startsWith("/api/webhook") ||
+      pathname.startsWith("/api/create-chat") ||
+      pathname.startsWith("/api/get-next-completion") ||
+      pathname.startsWith("/api/guide")
     ) {
       return response;
     }

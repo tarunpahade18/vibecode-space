@@ -34,7 +34,7 @@ export function resolveModel(model: string): string {
   return MODEL_ALIASES[model] ?? model;
 }
 
-export const PLANNING_MODEL = "anthropic/claude-3.7-sonnet";
+export const PLANNING_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
 
 export type ModelOption = {
   label: string;
@@ -45,6 +45,10 @@ export type ModelOption = {
 };
 
 export const MODELS: ModelOption[] = [
+  {
+    label: "Nemotron 3 Ultra (Free)",
+    value: "nvidia/nemotron-3-ultra-550b-a55b:free",
+  },
   {
     label: "Claude 3.7 Sonnet",
     value: "anthropic/claude-3.7-sonnet",
