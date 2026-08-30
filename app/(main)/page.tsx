@@ -30,7 +30,6 @@ import {
 
 import { Context } from "./providers";
 import Header from "@/components/header";
-import PromptGuide from "@/components/prompt-guide";
 import { useS3Upload } from "next-s3-upload";
 import UploadIcon from "@/components/icons/upload-icon";
 import { MODELS, SUGGESTED_PROMPTS } from "@/lib/constants";
@@ -51,7 +50,6 @@ export default function Home() {
 function HomeInner() {
   const { setStreamPromise } = use(Context);
   const router = useRouter();
-  const [showGuide, setShowGuide] = useState(true);
   const searchParams = useSearchParams();
   const projectId = searchParams.get("projectId") || undefined;
 
@@ -141,49 +139,6 @@ function HomeInner() {
             Describe what you want. Get a working app.{" "}
             <span className="text-gray-400">React, Next.js, Vue, Svelte, Astro & more.</span>
           </p>
-
-          {/* Interactive Prompt Guide */}
-          {showGuide && (
-            <div className="mt-8 w-full rounded-2xl border border-gray-200 bg-white shadow-lg lg:mt-12">
-              <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-blue-500">
-                    <svg className="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
-                  </div>
-                  <span className="text-sm font-medium text-gray-700">AI Guide</span>
-                </div>
-                <button
-                  onClick={() => setShowGuide(false)}
-                  className="text-xs text-gray-400 hover:text-gray-600"
-                >
-                  Skip to manual input
-                </button>
-              </div>
-              <div className="h-[400px]">
-                <PromptGuide
-                  projectId={projectId}
-                  onComplete={(guidedPrompt) => {
-                    setShowGuide(false);
-                    setPrompt(guidedPrompt);
-                  }}
-                />
-              </div>
-            </div>
-          )}
-
-          {!showGuide && (
-            <button
-              onClick={() => setShowGuide(true)}
-              className="mt-6 flex items-center gap-2 text-sm text-gray-500 hover:text-violet-600"
-            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-              Use AI Guide instead
-            </button>
-          )}
 
           <form
             className="relative w-full max-w-2xl pt-6 lg:pt-12"
@@ -497,11 +452,17 @@ const Footer = memo(() => {
         </div>
       </div>
       <div className="flex items-center gap-4 pb-4 sm:pb-0">
+        <Link href="/legal/support" className="text-sm text-gray-500 hover:text-gray-700">
+          Support
+        </Link>
+        <Link href="/legal/privacy" className="text-sm text-gray-500 hover:text-gray-700">
+          Privacy
+        </Link>
+        <Link href="/legal/terms" className="text-sm text-gray-500 hover:text-gray-700">
+          Terms
+        </Link>
         <Link href="/pricing" className="text-sm text-gray-500 hover:text-gray-700">
           Pricing
-        </Link>
-        <Link href="/projects" className="text-sm text-gray-500 hover:text-gray-700">
-          Projects
         </Link>
         <Link
           href="https://github.com/Nutlope/llamacoder"
