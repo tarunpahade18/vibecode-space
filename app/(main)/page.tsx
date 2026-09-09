@@ -32,7 +32,7 @@ import { Context } from "./providers";
 import Header from "@/components/header";
 import { useS3Upload } from "next-s3-upload";
 import UploadIcon from "@/components/icons/upload-icon";
-import { MODELS, SUGGESTED_PROMPTS } from "@/lib/constants";
+import { SUGGESTED_PROMPTS } from "@/lib/constants";
 import {
   FRAMEWORK_LABELS,
   FRAMEWORK_DESCRIPTIONS,
@@ -54,9 +54,6 @@ function HomeInner() {
   const projectId = searchParams.get("projectId") || undefined;
 
   const [prompt, setPrompt] = useState("");
-  const [model, setModel] = useState(
-    MODELS.find((m) => !m.hidden)?.value || MODELS[0].value,
-  );
   const [framework, setFramework] = useState<Framework>("react");
   const [screenshotUrl, setScreenshotUrl] = useState<string | undefined>(
     undefined,
@@ -74,11 +71,6 @@ function HomeInner() {
   }, []);
 
   const { uploadToS3 } = useS3Upload();
-
-  const selectedModel = useMemo(
-    () => MODELS.find((m) => m.value === model),
-    [model],
-  );
 
   const handleScreenshotUpload = async (event: any) => {
     if (prompt.length === 0) setPrompt("Build this");
@@ -113,18 +105,6 @@ function HomeInner() {
         <Header />
 
         <div className="mt-10 flex grow flex-col items-center px-4 lg:mt-16">
-          <a
-            className="mb-4 inline-flex shrink-0 items-center rounded-full border-[0.5px] border-[#BABABA] px-3.5 py-1.5 text-xs text-black transition-shadow"
-            href="https://togetherai.link/?utm_source=llamacoder&utm_medium=referral&utm_campaign=example-app"
-            target="_blank"
-          >
-            <span className="text-center">
-              Powered by <span className="font-semibold">Together AI</span>.
-              Used by
-              <span className="font-semibold"> 1.1M+ users. </span>
-            </span>
-          </a>
-
           <h1 className="mt-4 text-balance text-center text-4xl leading-none text-gray-700 md:text-[64px] lg:mt-8">
             Turn your{" "}
             <span className="bg-gradient-to-r from-violet-600 to-blue-600 bg-clip-text text-transparent">
@@ -144,10 +124,10 @@ function HomeInner() {
             className="relative w-full max-w-2xl pt-6 lg:pt-12"
             action={async (formData) => {
               startTransition(async () => {
-                const { prompt, model } = Object.fromEntries(formData);
+                const { prompt } = Object.fromEntries(formData);
+                const model = "nvidia/nemotron-3-ultra-550b-a55b";
 
                 assert.ok(typeof prompt === "string");
-                assert.ok(typeof model === "string");
 
                 const response = await fetch("/api/create-chat", {
                   method: "POST",
@@ -303,36 +283,6 @@ function HomeInner() {
                 </div>
                 <div className="absolute bottom-2 left-3 right-2.5 flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <Select
-                      name="model"
-                      value={model}
-                      onValueChange={(value) => {
-                        if (value !== null) setModel(value);
-                      }}
-                    >
-                      <SelectTrigger className="h-7 w-fit border-0 px-1 py-1 text-sm text-gray-400 shadow-none ring-0 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-300">
-                        <SelectValue>{selectedModel?.label}</SelectValue>
-                      </SelectTrigger>
-                      <SelectContent className="space-y-1 bg-white p-2">
-                        {MODELS.filter((m) => !m.hidden).map((m) => (
-                          <SelectItem
-                            key={m.value}
-                            value={m.value}
-                            className="gap-2 text-gray-500"
-                          >
-                            <span>{m.label}</span>
-                            {m.note && (
-                              <span className="text-xs text-gray-400">
-                                {m.note}
-                              </span>
-                            )}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-
-                    <div className="h-4 w-px bg-gray-200 max-sm:hidden" />
-
                     <Select
                       value={framework}
                       onValueChange={(value) => {

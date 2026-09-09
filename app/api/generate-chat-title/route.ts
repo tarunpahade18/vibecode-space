@@ -138,7 +138,7 @@ export async function POST(request: NextRequest) {
         output: generatedTitle,
         metadata: {
           model: TITLE_MODEL,
-          provider: "openrouter",
+          provider: "together",
         },
         metrics: {
           duration_ms: performance.now() - startedAt,
@@ -165,7 +165,7 @@ export async function POST(request: NextRequest) {
           route: "/api/generate-chat-title",
           chatId: chat.id,
           model: TITLE_MODEL,
-          provider: "openrouter",
+          provider: "together",
         },
       },
     });

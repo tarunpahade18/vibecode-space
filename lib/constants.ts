@@ -1,87 +1,57 @@
-// Legacy model IDs → OpenRouter replacements. resolveModel() maps these so
-// existing chats/DB rows that reference an old Together/OpenAI ID keep working.
+// Model aliases for Together AI
 export const MODEL_ALIASES: Record<string, string> = {
-  // Together → OpenRouter
-  "zai-org/GLM-4.6": "anthropic/claude-3.5-sonnet",
-  "zai-org/GLM-5": "anthropic/claude-3.7-sonnet",
-  "zai-org/GLM-5.1": "anthropic/claude-3.7-sonnet",
-  "zai-org/GLM-5.2": "anthropic/claude-3.7-sonnet",
-  "Qwen/Qwen2.5-Coder-32B-Instruct": "qwen/qwen-2.5-coder-32b-instruct",
-  "MiniMaxAI/MiniMax-M2.5": "meta-llama/llama-3.3-70b-instruct",
-  "MiniMaxAI/MiniMax-M2.7": "meta-llama/llama-3.3-70b-instruct",
-  "MiniMaxAI/MiniMax-M3": "meta-llama/llama-3.3-70b-instruct",
-  "moonshotai/Kimi-K2.5": "anthropic/claude-3.7-sonnet",
-  "moonshotai/Kimi-K2-Instruct-0905": "anthropic/claude-3.7-sonnet",
-  "moonshotai/Kimi-K2.6": "anthropic/claude-3.7-sonnet",
-  "moonshotai/Kimi-K2.7-Code": "anthropic/claude-3.7-sonnet",
-  "deepseek-ai/DeepSeek-V3.1": "deepseek/deepseek-chat",
-  "deepseek-ai/DeepSeek-V3": "deepseek/deepseek-chat",
-  "Qwen/Qwen3-Coder-Next-FP8": "anthropic/claude-3.7-sonnet",
-  "Qwen/Qwen3-Coder-480B-A35B-Instruct-FP8": "anthropic/claude-3.7-sonnet",
-  "Qwen/Qwen3-235B-A22B-Instruct-2507-FP8": "anthropic/claude-3.7-sonnet",
-  "Qwen/Qwen3-235B-A22B-Instruct-2507-tput": "anthropic/claude-3.7-sonnet",
-  "Qwen/Qwen3.7-Max": "anthropic/claude-3.7-sonnet",
-  "nvidia/nemotron-3-ultra-550b-a55b": "nvidia/nemotron-3.5-lightning:free",
-  "nvidia/nemotron-3-ultra-550b-a55b:free": "nvidia/nemotron-3.5-lightning:free",
-  "meta-llama/Llama-3.3-70B-Instruct-Turbo": "meta-llama/llama-3.3-70b-instruct",
-  // OpenAI-style IDs → OpenRouter
-  "gpt-4o": "openai/gpt-4o",
-  "gpt-4o-mini": "openai/gpt-4o-mini",
-  "claude-3.5-sonnet": "anthropic/claude-3.5-sonnet",
-  "claude-3.7-sonnet": "anthropic/claude-3.7-sonnet",
+  // Legacy OpenRouter IDs → Together AI
+  "anthropic/claude-3.5-sonnet": "nvidia/nemotron-3-ultra-550b-a55b",
+  "anthropic/claude-3.7-sonnet": "nvidia/nemotron-3-ultra-550b-a55b",
+  "openai/gpt-4o": "nvidia/nemotron-3-ultra-550b-a55b",
+  "openai/gpt-4o-mini": "nvidia/nemotron-3-ultra-550b-a55b",
+  "google/gemini-2.5-flash-preview": "nvidia/nemotron-3-ultra-550b-a55b",
+  "deepseek/deepseek-chat": "nvidia/nemotron-3-ultra-550b-a55b",
+  "meta-llama/llama-3.3-70b-instruct": "nvidia/nemotron-3-ultra-550b-a55b",
+  "qwen/qwen-2.5-coder-32b-instruct": "nvidia/nemotron-3-ultra-550b-a55b",
+  "nvidia/nemotron-3.5-lightning:free": "nvidia/nemotron-3-ultra-550b-a55b",
+  // Legacy Together IDs
+  "zai-org/GLM-4.6": "nvidia/nemotron-3-ultra-550b-a55b",
+  "zai-org/GLM-5": "nvidia/nemotron-3-ultra-550b-a55b",
+  "zai-org/GLM-5.1": "nvidia/nemotron-3-ultra-550b-a55b",
+  "zai-org/GLM-5.2": "nvidia/nemotron-3-ultra-550b-a55b",
+  "Qwen/Qwen2.5-Coder-32B-Instruct": "nvidia/nemotron-3-ultra-550b-a55b",
+  "MiniMaxAI/MiniMax-M2.5": "nvidia/nemotron-3-ultra-550b-a55b",
+  "MiniMaxAI/MiniMax-M2.7": "nvidia/nemotron-3-ultra-550b-a55b",
+  "MiniMaxAI/MiniMax-M3": "nvidia/nemotron-3-ultra-550b-a55b",
+  "moonshotai/Kimi-K2.5": "nvidia/nemotron-3-ultra-550b-a55b",
+  "moonshotai/Kimi-K2-Instruct-0905": "nvidia/nemotron-3-ultra-550b-a55b",
+  "moonshotai/Kimi-K2.6": "nvidia/nemotron-3-ultra-550b-a55b",
+  "moonshotai/Kimi-K2.7-Code": "nvidia/nemotron-3-ultra-550b-a55b",
+  "deepseek-ai/DeepSeek-V3.1": "nvidia/nemotron-3-ultra-550b-a55b",
+  "deepseek-ai/DeepSeek-V3": "nvidia/nemotron-3-ultra-550b-a55b",
+  "Qwen/Qwen3-Coder-Next-FP8": "nvidia/nemotron-3-ultra-550b-a55b",
+  "Qwen/Qwen3-Coder-480B-A35B-Instruct-FP8": "nvidia/nemotron-3-ultra-550b-a55b",
+  "Qwen/Qwen3-235B-A22B-Instruct-2507-FP8": "nvidia/nemotron-3-ultra-550b-a55b",
+  "Qwen/Qwen3-235B-A22B-Instruct-2507-tput": "nvidia/nemotron-3-ultra-550b-a55b",
+  "Qwen/Qwen3.7-Max": "nvidia/nemotron-3-ultra-550b-a55b",
+  "nvidia/nemotron-3-ultra-550b-a55b": "nvidia/nemotron-3-ultra-550b-a55b",
+  "nvidia/nemotron-3-ultra-550b-a55b:free": "nvidia/nemotron-3-ultra-550b-a55b",
+  "meta-llama/Llama-3.3-70B-Instruct-Turbo": "nvidia/nemotron-3-ultra-550b-a55b",
 };
 
 export function resolveModel(model: string): string {
   return MODEL_ALIASES[model] ?? model;
 }
 
-export const PLANNING_MODEL = "nvidia/nemotron-3.5-lightning:free";
+export const PLANNING_MODEL = "nvidia/nemotron-3-ultra-550b-a55b";
 
 export type ModelOption = {
   label: string;
   value: string;
   hidden?: boolean;
-  // Optional muted hint shown next to the label in the picker (e.g. "slower").
   note?: string;
 };
 
 export const MODELS: ModelOption[] = [
   {
-    label: "Nemotron 3.5 Lightning (Free)",
-    value: "nvidia/nemotron-3.5-lightning:free",
-  },
-  {
-    label: "Claude 3.7 Sonnet",
-    value: "anthropic/claude-3.7-sonnet",
-  },
-  {
-    label: "Claude 3.5 Sonnet",
-    value: "anthropic/claude-3.5-sonnet",
-  },
-  {
-    label: "GPT-4o",
-    value: "openai/gpt-4o",
-  },
-  {
-    label: "GPT-4o Mini",
-    value: "openai/gpt-4o-mini",
-  },
-  {
-    label: "Gemini 2.5 Flash",
-    value: "google/gemini-2.5-flash-preview",
-  },
-  {
-    label: "DeepSeek V3",
-    value: "deepseek/deepseek-chat",
-    note: "reasoning",
-  },
-  {
-    label: "Llama 3.3 70B",
-    value: "meta-llama/llama-3.3-70b-instruct",
-  },
-  {
-    label: "Qwen 2.5 Coder",
-    value: "qwen/qwen-2.5-coder-32b-instruct",
+    label: "Nemotron 3 Ultra (Free)",
+    value: "nvidia/nemotron-3-ultra-550b-a55b",
   },
 ];
 

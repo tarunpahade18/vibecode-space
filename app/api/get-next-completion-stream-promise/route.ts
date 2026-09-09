@@ -2,7 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { Pool } from "@neondatabase/serverless";
 import { z } from "zod";
-import { createOpenRouterStream, collectStreamText } from "@/lib/ai";
+import { createTogetherStream, collectStreamText } from "@/lib/ai";
 import { resolveModel } from "@/lib/constants";
 import { requireAuth } from "@/lib/auth";
 import {
@@ -194,7 +194,7 @@ export async function POST(req: Request) {
         requestedModel: model,
         resolvedModel,
         model: resolvedModel,
-        provider: "openrouter",
+        provider: "together",
         messageCount: inputMessages.length,
         promptChars,
         temperature,
@@ -205,7 +205,7 @@ export async function POST(req: Request) {
 
   let rawStream: ReadableStream;
   try {
-    rawStream = createOpenRouterStream({
+    rawStream = createTogetherStream({
       model: resolvedModel,
       messages: inputMessages,
       temperature,

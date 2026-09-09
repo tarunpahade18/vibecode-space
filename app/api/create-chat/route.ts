@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
               output: description,
               metadata: {
                 model: screenshotModel,
-                provider: "openrouter",
+                provider: "together",
               },
               metrics: {
                 duration_ms: performance.now() - startedAt,
@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
                       metadata: {
                         chatId,
                         route: "/api/create-chat",
-                        provider: "openrouter",
+                        provider: "together",
                       },
                 },
               })

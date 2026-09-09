@@ -1,4 +1,4 @@
-import { createCompletion, createOpenRouterStream, collectStreamText } from "@/lib/ai";
+import { createCompletion, createTogetherStream, collectStreamText } from "@/lib/ai";
 import { PLANNING_MODEL, resolveModel } from "./constants";
 import {
   getMainCodingPrompt,
@@ -205,7 +205,7 @@ export async function generateApp(
     systemPrompt += "\n\n" + INLINE_PLAN_INSTRUCTION;
   }
 
-  const stream = createOpenRouterStream({
+  const stream = createTogetherStream({
     model: resolveModel(model),
     messages: [
       { role: "system", content: systemPrompt },

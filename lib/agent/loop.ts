@@ -1,7 +1,7 @@
 import { AGENT_TOOLS, ToolCall, executeTool } from "./tools";
 import { buildAgentSystemPrompt } from "./system-prompt";
 
-const MODEL = "zai-org/GLM-5.2";
+const MODEL = "nvidia/nemotron-3-ultra-550b-a55b";
 const MAX_ITERATIONS = 30;
 
 export interface AgentMessage {
@@ -26,16 +26,14 @@ async function createToolCompletion(opts: {
   temperature: number;
   max_tokens: number;
 }): Promise<{ content: string | null; tool_calls?: Array<{ id: string; function: { name: string; arguments: string } }>; usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number } }> {
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) throw new Error("OPENROUTER_API_KEY is not configured.");
+  const apiKey = process.env.TOGETHER_API_KEY;
+  if (!apiKey) throw new Error("TOGETHER_API_KEY is not configured.");
 
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+  const res = await fetch("https://api.together.xyz/v1/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
-      "HTTP-Referer": process.env.OPENROUTER_REFERER || "http://localhost:3000",
-      "X-Title": process.env.OPENROUTER_APP_NAME || "VibecodeAI Mobile",
     },
     body: JSON.stringify({
       model: opts.model,

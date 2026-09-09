@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireAuth } from "@/lib/auth";
 import { getPrisma } from "@/lib/prisma";
-import { createOpenRouterStream, collectStreamText } from "@/lib/ai";
+import { createTogetherStream, collectStreamText } from "@/lib/ai";
 import { resolveModel } from "@/lib/constants";
 
 const requestSchema = z.object({
@@ -103,7 +103,7 @@ export async function POST(
   const resolvedModel = resolveModel(model);
 
   try {
-    const stream = createOpenRouterStream({
+    const stream = createTogetherStream({
       model: resolvedModel,
       messages: inputMessages,
       temperature: 0.4,
