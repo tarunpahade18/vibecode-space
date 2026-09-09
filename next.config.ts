@@ -73,6 +73,18 @@ const nextConfig: NextConfig = {
         source: "/preview-vendor-v2/:path*",
         destination: "/preview-vendor/:path*",
       },
+      {
+        source: "/privacy",
+        destination: "/legal/privacy",
+      },
+      {
+        source: "/support",
+        destination: "/legal/support",
+      },
+      {
+        source: "/terms",
+        destination: "/legal/terms",
+      },
     ];
   },
   webpack: (config, options) => {
