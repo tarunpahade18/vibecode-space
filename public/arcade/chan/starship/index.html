@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="description" content="Phaser.js game demo" />
+  <meta charset="utf-8">
+  <title>Phaser.js game demo</title>
+  <script src="../phaser.min.js" type="text/javascript"></script>
+<!-- GameVerse fit patch -->
+<script>
+(function () {
+  if (window.__gvFit) return;
+  window.__gvFit = true;
+
+  function fitPhaser3() {
+    var canvas = document.querySelector('canvas');
+    if (!canvas) return requestAnimationFrame(fitPhaser3);
+    function resize() {
+      var scale = Math.min(window.innerWidth / canvas.width, window.innerHeight / canvas.height);
+      canvas.style.position = 'absolute';
+      canvas.style.left = '50%';
+      canvas.style.top = '50%';
+      canvas.style.width = Math.round(canvas.width * scale) + 'px';
+      canvas.style.height = Math.round(canvas.height * scale) + 'px';
+      canvas.style.transform = 'translate(-50%, -50%)';
+    }
+    window.addEventListener('resize', resize);
+    setInterval(resize, 1000);
+    resize();
+  }
+
+  function patch() {
+    if (!window.Phaser) return;
+    var version = String(Phaser.VERSION || '');
+    if (version.charAt(0) === '2') {
+      var ScaleManager = Phaser.ScaleManager;
+      if (ScaleManager && ScaleManager.prototype && !ScaleManager.prototype.__gvPatched) {
+        ScaleManager.prototype.__gvPatched = true;
+        var originalBoot = ScaleManager.prototype.boot;
+        ScaleManager.prototype.boot = function () {
+          try {
+            this.scaleMode = ScaleManager.SHOW_ALL;
+            this.parentIsWindow = true;
+            this.pageAlignHorizontally = true;
+            this.pageAlignVertically = true;
+          } catch (error) {}
+          return originalBoot.apply(this, arguments);
+        };
+      }
+    } else {
+      fitPhaser3();
+    }
+  }
+
+  patch();
+})();
+</script>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #07070B; overflow: hidden; }
+  canvas { display: block; }
+</style>
+
+  <script src="game.js" type="text/javascript"></script>
+</head>
+<body>
+
+</body>
+</html>

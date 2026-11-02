@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Breakout</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #07070B; overflow: hidden; }
+  #phaser-example, #phaser-container { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+</style>
+<script src="../../vendor/phaser.min.js"></script>
+<script>
+  (function () {
+    var OriginalGame = Phaser.Game;
+    function PatchedGame(config) {
+      config = config || {};
+      config.scale = Object.assign(
+        { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+        config.scale || {}
+      );
+      return new OriginalGame(config);
+    }
+    PatchedGame.prototype = OriginalGame.prototype;
+    Phaser.Game = PatchedGame;
+  })();
+</script>
+</head>
+<body>
+<div id="phaser-example"></div>
+<div id="phaser-container"></div>
+<script src="./breakout.js"></script>
+</body>
+</html>

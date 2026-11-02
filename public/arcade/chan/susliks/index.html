@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title></title>
+</head>
+<body>
+</body>
+</html>
+<script src="../phaser.min.js"></script>
+<!-- GameVerse fit patch -->
+<script>
+(function () {
+  if (window.__gvFit) return;
+  window.__gvFit = true;
+
+  function fitPhaser3() {
+    var canvas = document.querySelector('canvas');
+    if (!canvas) return requestAnimationFrame(fitPhaser3);
+    function resize() {
+      var scale = Math.min(window.innerWidth / canvas.width, window.innerHeight / canvas.height);
+      canvas.style.position = 'absolute';
+      canvas.style.left = '50%';
+      canvas.style.top = '50%';
+      canvas.style.width = Math.round(canvas.width * scale) + 'px';
+      canvas.style.height = Math.round(canvas.height * scale) + 'px';
+      canvas.style.transform = 'translate(-50%, -50%)';
+    }
+    window.addEventListener('resize', resize);
+    setInterval(resize, 1000);
+    resize();
+  }
+
+  function patch() {
+    if (!window.Phaser) return;
+    var version = String(Phaser.VERSION || '');
+    if (version.charAt(0) === '2') {
+      var ScaleManager = Phaser.ScaleManager;
+      if (ScaleManager && ScaleManager.prototype && !ScaleManager.prototype.__gvPatched) {
+        ScaleManager.prototype.__gvPatched = true;
+        var originalBoot = ScaleManager.prototype.boot;
+        ScaleManager.prototype.boot = function () {
+          try {
+            this.scaleMode = ScaleManager.SHOW_ALL;
+            this.parentIsWindow = true;
+            this.pageAlignHorizontally = true;
+            this.pageAlignVertically = true;
+          } catch (error) {}
+          return originalBoot.apply(this, arguments);
+        };
+      }
+    } else {
+      fitPhaser3();
+    }
+  }
+
+  patch();
+})();
+</script>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #07070B; overflow: hidden; }
+  canvas { display: block; }
+</style>
+
+<script src="js/bg.js"></script>
+<script src="js/ground.js"></script>
+<script src="js/monster.js"></script>
+<script src="js/tips.js"></script>
+<script src="js/countdown.js"></script>
+<script src="js/count.js"></script>
+<script src="js/over.js"></script>
+<script>
+	var game = new Phaser.Game(800,600,Phaser.CANVAS,'');
+	var w = game.width;
+	var h = game.height;
+	var ar;
+	var bg,ground;
+	var msarr = [];
+	var last = Date.now();
+	var delta = 0;
+	var tipsarr=[];
+	var score = 0;
+	var time = 30;
+	var countdown;
+	var count;
+	var over;
+	function main(){
+		this.init = function(){
+			game.physics.startSystem(Phaser.Physics.ARCADE);
+			game.scale.scaleMode = Phaser.ScaleManager.SHOW_ALL;
+		}
+		this.preload = function(){
+			game.load.atlasXML("s","assets/s.png","assets/s.xml");
+			game.load.image('over',"assets/gameover.png");
+		}
+		this.create = function(){
+			ar = game.physics.arcade;
+			bg = new bgobj();
+			ground = new groundobj();
+			pushMs();
+			game.world.bringToTop(ground.s);
+			countdown = new countdownobj();
+			count = new countobj();
+
+		}
+		this.update = function(){
+			var now = Date.now();
+			delta = now - last;
+			last = now;
+			if(msarr.length>0){
+				for(var i=msarr.length;i--;){
+					msarr[i].update();
+				}
+			}
+			if(tipsarr.length>0){
+				for(var i=tipsarr.length;i--;){
+					tipsarr[i].update();
+				}
+			}
+			countdown.update();
+			count.update();
+		}
+	}
+	game.state.add("main",main);
+	game.state.start("main");
+</script>

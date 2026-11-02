@@ -1,25 +1,40 @@
 "use client";
 
 import { memo } from "react";
-import GithubIcon from "@/components/icons/github-icon";
 import Link from "next/link";
+
+function LogoMark({ className = "h-7 w-7" }: { className?: string }) {
+  return (
+    <img
+      src="/logo.svg"
+      alt="Vibecode Space"
+      className={`rounded-lg ${className}`}
+      width={28}
+      height={28}
+    />
+  );
+}
 
 function Header() {
   return (
     <header className="relative mx-auto flex w-full shrink-0 items-center justify-between py-6">
-      <Link href="/" className="flex flex-row items-center gap-2">
-        <span className="bg-gradient-to-r from-violet-600 to-blue-600 bg-clip-text text-xl font-bold text-transparent">
-          vibecode
-        </span>
-        <span className="text-xl font-light text-gray-400">.space</span>
+      <Link href="/" className="flex flex-row items-center gap-2.5">
+        <LogoMark />
+        <span className="text-xl font-black tracking-[0.16em] text-[#E50914]">VIBECODE SPACE</span>
       </Link>
 
       <nav className="flex items-center gap-4">
         <Link
-          href="/projects"
+          href="/"
           className="hidden text-sm font-medium text-gray-600 hover:text-gray-900 sm:block"
         >
-          Projects
+          Games
+        </Link>
+        <Link
+          href="/build"
+          className="hidden text-sm font-medium text-gray-600 hover:text-gray-900 sm:block"
+        >
+          AI Builder
         </Link>
         <Link
           href="/pricing"
@@ -27,20 +42,9 @@ function Header() {
         >
           Pricing
         </Link>
-        <a
-          href="https://github.com/nutlope/llamacoder"
-          target="_blank"
-          className="hidden items-center gap-3 rounded-xl border border-gray-300 bg-white px-2 py-2 text-sm font-medium text-gray-700 sm:flex"
-        >
-          <GithubIcon className="h-[18px] w-[18px]" />
-          <div className="flex items-center gap-1.5">
-            <span className="font-semibold text-gray-900">7k stars</span>
-          </div>
-        </a>
-
         <Link
           href="/sign-in"
-          className="rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          className="rounded-lg bg-[#E50914] px-4 py-2 text-sm font-medium text-white hover:bg-[#c40812]"
         >
           Get Started
         </Link>

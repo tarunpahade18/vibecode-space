@@ -2,18 +2,18 @@ import type { Metadata } from "next";
 import PlausibleProvider from "next-plausible";
 import "./globals.css";
 
-let title = "vibecode.space - AI-Powered App Builder";
-let description = "Turn your idea into a working app with AI. React, Next.js, Vue, Svelte, Astro, and more.";
+let title = "Vibecode Space - Play 400+ browser games";
+let description = "A Netflix-style arcade of browser games made with Phaser. Play 400+ games instantly, free, right in your browser.";
 let url = "https://vibecode.space/";
 let ogimage = "https://vibecode.space/og-image.png";
-let sitename = "vibecode.space";
+let sitename = "Vibecode Space";
 
 export const metadata: Metadata = {
   metadataBase: new URL(url),
   title,
   description,
   icons: {
-    icon: "/favicon.ico",
+    icon: "/logo.svg",
   },
   openGraph: {
     images: [ogimage],

@@ -1,8 +1,8 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | VibecodeAI",
-  description: "Terms of Service for VibecodeAI - AI Mobile App Builder",
+  title: "Terms of Service | Vibecode Space",
+  description: "Terms of Service for Vibecode Space - Browser Games Arcade",
 };
 
 export default function TermsOfServicePage() {
@@ -16,14 +16,14 @@ export default function TermsOfServicePage() {
           <section>
             <h2 className="text-xl font-semibold mb-3">1. Acceptance of Terms</h2>
             <p className="text-muted-foreground leading-relaxed">
-              By accessing or using VibecodeAI (&quot;the Service&quot;), you agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use the Service.
+              By accessing or using Vibecode Space (&quot;the Service&quot;), you agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use the Service.
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-semibold mb-3">2. Description of Service</h2>
             <p className="text-muted-foreground leading-relaxed">
-              VibecodeAI is an AI-powered mobile application that helps users generate React web applications using natural language prompts. The Service includes code generation, live preview, and project management features.
+              Vibecode Space is an AI-powered mobile application that helps users generate React web applications using natural language prompts. The Service includes code generation, live preview, and project management features.
             </p>
           </section>
 

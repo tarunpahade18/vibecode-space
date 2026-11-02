@@ -1,0 +1,81 @@
+<!DOCTYPE html> 
+<head> 
+	<meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
+	<title>2048</title>
+    <script src="../phaser.min.js"></script>
+<!-- GameVerse fit patch -->
+<script>
+(function () {
+  if (window.__gvFit) return;
+  window.__gvFit = true;
+
+  function fitPhaser3() {
+    var canvas = document.querySelector('canvas');
+    if (!canvas) return requestAnimationFrame(fitPhaser3);
+    function resize() {
+      var scale = Math.min(window.innerWidth / canvas.width, window.innerHeight / canvas.height);
+      canvas.style.position = 'absolute';
+      canvas.style.left = '50%';
+      canvas.style.top = '50%';
+      canvas.style.width = Math.round(canvas.width * scale) + 'px';
+      canvas.style.height = Math.round(canvas.height * scale) + 'px';
+      canvas.style.transform = 'translate(-50%, -50%)';
+    }
+    window.addEventListener('resize', resize);
+    setInterval(resize, 1000);
+    resize();
+  }
+
+  function patch() {
+    if (!window.Phaser) return;
+    var version = String(Phaser.VERSION || '');
+    if (version.charAt(0) === '2') {
+      var ScaleManager = Phaser.ScaleManager;
+      if (ScaleManager && ScaleManager.prototype && !ScaleManager.prototype.__gvPatched) {
+        ScaleManager.prototype.__gvPatched = true;
+        var originalBoot = ScaleManager.prototype.boot;
+        ScaleManager.prototype.boot = function () {
+          try {
+            this.scaleMode = ScaleManager.SHOW_ALL;
+            this.parentIsWindow = true;
+            this.pageAlignHorizontally = true;
+            this.pageAlignVertically = true;
+          } catch (error) {}
+          return originalBoot.apply(this, arguments);
+        };
+      }
+    } else {
+      fitPhaser3();
+    }
+  }
+
+  patch();
+})();
+</script>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #07070B; overflow: hidden; }
+  canvas { display: block; }
+</style>
+
+    <!-- https://github.com/flogvit/phaser-swipe -->
+    <script src="js/phaser_swipe.js"></script>
+    <script src="js/main.js"></script>
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      canvas {
+        margin: 0 auto;
+      }
+      .game {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+</head>
+<body>
+  <div id="game" class="game"></div>
+</body>

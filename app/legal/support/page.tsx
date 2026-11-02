@@ -2,8 +2,8 @@ import { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Support | VibecodeAI",
-  description: "Get help with VibecodeAI - AI Mobile App Builder",
+  title: "Support | Vibecode Space",
+  description: "Get help with Vibecode Space - Browser Games Arcade",
 };
 
 export default function SupportPage() {
@@ -90,7 +90,7 @@ export default function SupportPage() {
         </div>
 
         <div className="mt-12 text-center text-sm text-muted-foreground">
-          <p className="font-medium">VibecodeAI v1.0.0</p>
+          <p className="font-medium">Vibecode Space v1.0.0</p>
           <p className="mt-1">Built with Next.js &amp; OpenRouter</p>
         </div>
       </div>

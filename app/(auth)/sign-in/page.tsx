@@ -37,13 +37,13 @@ export default function SignInPage() {
       <div className="hidden w-1/3 bg-gradient-to-br from-violet-600 to-blue-600 lg:flex lg:flex-col lg:justify-center lg:px-12">
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-white">
-            vibecode<span className="font-light text-white/70">.space</span>
+            VIBECODE SPACE
           </h1>
-          <p className="mt-2 text-xl text-violet-100">AI-Powered App Builder</p>
+          <p className="mt-2 text-xl text-violet-100">Netflix for games</p>
         </div>
         <div className="mt-12 border-t border-white/20 pt-8">
           <p className="text-sm text-violet-200">
-            Like v0, but for full-stack apps
+            400+ Phaser games, free to play
           </p>
         </div>
       </div>
