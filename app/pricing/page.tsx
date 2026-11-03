@@ -1,16 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useUser } from "@clerk/nextjs";
 import { products } from "@/lib/products";
 
 export default function PricingPage() {
-  const [isSignedIn, setIsSignedIn] = useState(false);
+  const { isSignedIn } = useUser();
   const proPlan = products[0];
-
-  useEffect(() => {
-    setIsSignedIn(!!localStorage.getItem("vibecode_api_key"));
-  }, []);
 
   return (
     <div className="min-h-screen bg-gray-50">

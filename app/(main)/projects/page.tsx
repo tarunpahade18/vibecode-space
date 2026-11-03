@@ -33,14 +33,7 @@ export default function ProjectsPage() {
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    const key = localStorage.getItem("vibecode_api_key");
-    if (!key) {
-      setLoading(false);
-      return;
-    }
-    fetch("/api/projects", {
-      headers: { Authorization: `Bearer ${key}` },
-    })
+    fetch("/api/projects")
       .then((r) => r.json())
       .then((data) => {
         setProjects(data);
@@ -51,12 +44,10 @@ export default function ProjectsPage() {
   const handleCreate = async () => {
     if (!newName.trim()) return;
     setCreating(true);
-    const key = localStorage.getItem("vibecode_api_key") || "";
     const res = await fetch("/api/projects", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${key}`,
       },
       body: JSON.stringify({
         name: newName,
@@ -74,10 +65,8 @@ export default function ProjectsPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this project? This cannot be undone.")) return;
-    const key = localStorage.getItem("vibecode_api_key") || "";
     await fetch(`/api/projects/${id}`, {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${key}` },
     });
     setProjects(projects.filter((p) => p.id !== id));
   };

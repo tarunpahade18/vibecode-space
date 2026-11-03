@@ -1,4 +1,6 @@
 import { NextRequest } from "next/server";
+import { auth as clerkAuth } from "@clerk/nextjs/server";
+import { getOrCreateUser } from "./db/user";
 import { getPrisma } from "./prisma";
 
 const AUTO_CREATE_USERS = process.env.AUTO_CREATE_USERS !== "false";
@@ -20,12 +22,17 @@ function extractToken(request: NextRequest): string | null {
 }
 
 export async function getCurrentUser(request: NextRequest) {
+  const { userId } = await clerkAuth();
+  if (userId) {
+    return getOrCreateUser({ clerkId: userId, email: "" });
+  }
+
+  // Mobile clients authenticate with an API key instead of a Clerk session.
   const token = extractToken(request);
   if (!token) return null;
 
   const prisma = getPrisma();
 
-  // Prefer API key lookup, fall back to legacy clerkId/dev-user-id lookup.
   let user = await prisma.user.findFirst({
     where: {
       OR: [{ apiKey: token }, { clerkId: token }],

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import Spinner from "@/components/spinner";
 import ArrowRightIcon from "@/components/icons/arrow-right";
 
@@ -23,12 +22,11 @@ export default function PromptGuide({
   onComplete: (prompt: string) => void;
   projectId?: string;
 }) {
-  const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [guideId, setGuideId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [currentQuestions, setCurrentQuestions] = useState<Question[]>([]);
+  const [, setCurrentQuestions] = useState<Question[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

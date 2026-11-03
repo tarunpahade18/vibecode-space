@@ -1,84 +1,50 @@
-import { NextRequest, NextResponse } from "next/server";
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 
-const PUBLIC_ROUTES = [
+const isPublicRoute = createRouteMatcher([
   "/",
-  "/sign-in",
-  "/sign-up",
+  "/sign-in(.*)",
+  "/sign-up(.*)",
+  "/pricing",
+  "/games(.*)",
+  "/share(.*)",
+  "/legal(.*)",
   "/api/webhook(.*)",
   "/api/health",
   "/api/mobile(.*)",
-];
+  "/api/og(.*)",
+]);
 
-function isPublicRoute(pathname: string): boolean {
-  return PUBLIC_ROUTES.some(
-    (route) =>
-      pathname === route ||
-      (route.endsWith("(.*)") && pathname.startsWith(route.slice(0, -6)))
+function withCors(response: NextResponse) {
+  response.headers.set("Access-Control-Allow-Origin", "*");
+  response.headers.set(
+    "Access-Control-Allow-Methods",
+    "GET, POST, PUT, PATCH, DELETE, OPTIONS",
   );
+  response.headers.set(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization, X-Dev-User-Id",
+  );
+  return response;
 }
 
-export function middleware(request: NextRequest) {
+export default clerkMiddleware(async (auth, request) => {
   const { pathname } = request.nextUrl;
 
-  // Handle CORS for API routes
+  if (pathname.startsWith("/api") && request.method === "OPTIONS") {
+    return withCors(new NextResponse(null, { status: 204 }));
+  }
+
+  if (!isPublicRoute(request)) {
+    await auth.protect();
+  }
+
   if (pathname.startsWith("/api")) {
-    if (request.method === "OPTIONS") {
-      return new NextResponse(null, {
-        status: 204,
-        headers: {
-          "Access-Control-Allow-Origin": "*",
-          "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Dev-User-Id",
-          "Access-Control-Max-Age": "86400",
-        },
-      });
-    }
-
-    const response = NextResponse.next();
-    response.headers.set("Access-Control-Allow-Origin", "*");
-    response.headers.set(
-      "Access-Control-Allow-Methods",
-      "GET, POST, PUT, PATCH, DELETE, OPTIONS"
-    );
-    response.headers.set(
-      "Access-Control-Allow-Headers",
-      "Content-Type, Authorization, X-Dev-User-Id"
-    );
-
-    // Public API routes (auth handled inside each route via requireAuth)
-    if (
-      pathname.startsWith("/api/health") ||
-      pathname.startsWith("/api/mobile") ||
-      pathname.startsWith("/api/webhook") ||
-      pathname.startsWith("/api/create-chat") ||
-      pathname.startsWith("/api/get-next-completion") ||
-      pathname.startsWith("/api/guide")
-    ) {
-      return response;
-    }
-
-    // Protected API routes: require Authorization header
-    if (pathname.startsWith("/api/")) {
-      const authHeader = request.headers.get("authorization");
-      if (!authHeader || !authHeader.startsWith("Bearer ")) {
-        return NextResponse.json(
-          { error: "Missing or invalid Authorization header" },
-          { status: 401 }
-        );
-      }
-    }
-
-    return response;
+    return withCors(NextResponse.next());
   }
 
-  // Allow public routes
-  if (isPublicRoute(pathname)) {
-    return NextResponse.next();
-  }
-
-  // For non-API routes (web pages), allow all - auth is handled client-side
   return NextResponse.next();
-}
+});
 
 export const config = {
   matcher: [

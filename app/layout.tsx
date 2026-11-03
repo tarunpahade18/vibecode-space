@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ClerkProvider } from "@clerk/nextjs";
 import PlausibleProvider from "next-plausible";
 import "./globals.css";
 
@@ -38,12 +39,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full">
-      <head>
-        <PlausibleProvider domain="vibecode.space" />
-      </head>
+    <ClerkProvider>
+      <html lang="en" className="h-full">
+        <head>
+          <PlausibleProvider domain="vibecode.space" />
+        </head>
 
-      {children}
-    </html>
+        {children}
+      </html>
+    </ClerkProvider>
   );
 }

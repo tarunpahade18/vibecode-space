@@ -1,5 +1,19 @@
 import { getPrisma } from "@/lib/prisma";
 
+export async function getOrCreateUser(data: {
+  clerkId: string;
+  email: string;
+  name?: string;
+  avatarUrl?: string;
+}) {
+  const prisma = getPrisma();
+  const existing = await prisma.user.findUnique({
+    where: { clerkId: data.clerkId },
+  });
+  if (existing) return existing;
+  return prisma.user.create({ data });
+}
+
 export async function getUserByApiKey(apiKey: string) {
   const prisma = getPrisma();
   return prisma.user.findUnique({ where: { apiKey } });
