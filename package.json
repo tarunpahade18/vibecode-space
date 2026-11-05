@@ -14,7 +14,8 @@
     "scrape:games": "node ../VibecodeAI/scripts/scrape-phaser-games.mjs",
     "test:e2e:braintrust": "tsx scripts/e2e/verify-braintrust-trace.ts",
     "generate:baseui-preview": "tsx scripts/preview/generate-baseui-files.ts",
-    "generate:baseui-vendor": "tsx scripts/preview/generate-baseui-vendor.ts"
+    "generate:baseui-vendor": "tsx scripts/preview/generate-baseui-vendor.ts",
+    "plugin:zip": "powershell -ExecutionPolicy Bypass -File scripts/package-plugin.ps1"
   },
   "dependencies": {
     "@babel/runtime": "7.29.2",

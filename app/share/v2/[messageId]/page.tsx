@@ -47,7 +47,15 @@ export default async function SharePage({
     notFound();
   }
 
-  const files = extractAllCodeBlocks(message.content);
+  const storedFiles = normalizeMessageFiles(message.files);
+  const files =
+    storedFiles.length > 0
+      ? storedFiles
+      : extractAllCodeBlocks(message.content).map((f) => ({
+          path: f.path,
+          content: f.code,
+        }));
+
   if (files.length === 0) {
     notFound();
   }
@@ -55,12 +63,36 @@ export default async function SharePage({
   return (
     <div className="flex h-full w-full grow flex-col">
       <div className="flex h-full grow items-center justify-center">
-        <CodeRunner
-          files={files.map((f) => ({ path: f.path, content: f.code }))}
-        />
+        <CodeRunner files={files} />
       </div>
     </div>
   );
+}
+
+function normalizeMessageFiles(
+  value: unknown,
+): Array<{ path: string; content: string }> {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((file) => {
+    if (!file || typeof file !== "object") return [];
+
+    const record = file as Record<string, unknown>;
+    const path =
+      typeof record.path === "string"
+        ? record.path
+        : typeof record.filename === "string"
+          ? record.filename
+          : null;
+    const content =
+      typeof record.content === "string"
+        ? record.content
+        : typeof record.code === "string"
+          ? record.code
+          : null;
+
+    return path && content ? [{ path, content }] : [];
+  });
 }
 
 const getMessage = cache(async (messageId: string) => {

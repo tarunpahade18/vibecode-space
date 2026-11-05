@@ -46,3 +46,6 @@ public/preview-vendor/*
 */node_modules
 /.codex
 app/(main)/apps/*
+
+# plugin package output
+vibecode-plugin.zip

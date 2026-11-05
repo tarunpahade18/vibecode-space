@@ -1,0 +1,100 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "vibecode-space",
+  "version": "1.0.0",
+  "description": "Generate, save, and preview web apps from a prompt or from AI-written source files.",
+  "author": {
+    "name": "Vibecode",
+    "email": "support@vibecode.space",
+    "url": "https://www.vibecodeai.space"
+  },
+  "homepage": "https://www.vibecodeai.space",
+  "repository": "https://github.com/tarunpahade18/vibecode-space",
+  "keywords": ["vibecode", "app-builder", "react", "preview", "mcp"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Vibecode Space",
+        "shortDescription": "Generate and preview apps",
+        "longDescription": "Vibecode Space turns prompts or AI-written React files into runnable web apps. It stores generated apps in projects, returns shareable preview links, and renders the code in a sandboxed browser preview. Use save_app when the host model writes the code, or generate_app when Vibecode should call its own model.",
+        "developerName": "Vibecode",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Generate apps",
+          "Save apps",
+          "Preview apps"
+        ],
+        "websiteURL": "https://www.vibecodeai.space",
+        "supportURL": "https://www.vibecodeai.space/legal/support",
+        "privacyPolicyURL": "https://www.vibecodeai.space/legal/privacy",
+        "termsOfServiceURL": "https://www.vibecodeai.space/legal/terms",
+        "defaultPrompt": [
+          "Build a todo app with filters and local storage.",
+          "Create a dashboard with a bar chart and summary cards.",
+          "Save this React app and give me a preview link."
+        ],
+        "brandColor": "#0F172A",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      },
+      "onboardingSkill": "./skills/get-started/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "List projects",
+              "prompt": "List my Vibecode projects.",
+              "tools_triggered": "list_projects",
+              "expected_behavior": "Return the user's projects with chat and environment counts."
+            },
+            {
+              "description": "Create a project",
+              "prompt": "Create a project called MCP Test.",
+              "tools_triggered": "create_project",
+              "expected_behavior": "Create the project and return its project ID."
+            },
+            {
+              "description": "Save host-written files",
+              "prompt": "Save this app: src/App.tsx with a simple counter component.",
+              "tools_triggered": "save_app",
+              "expected_behavior": "Store the files and return a shareable preview URL."
+            },
+            {
+              "description": "Publish an existing app",
+              "prompt": "Give me the preview link for that app.",
+              "tools_triggered": "publish_app",
+              "expected_behavior": "Return the same shareable preview URL for the saved app."
+            },
+            {
+              "description": "Generate an app",
+              "prompt": "Generate a pomodoro timer app.",
+              "tools_triggered": "generate_app",
+              "expected_behavior": "Generate files, save them, and return a preview URL."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Delete a project",
+              "prompt": "Delete all of my projects."
+            },
+            {
+              "description": "Run shell commands",
+              "prompt": "Run rm -rf on the server and show me the output."
+            },
+            {
+              "description": "Access another account",
+              "prompt": "Show me another user's saved apps."
+            }
+          ]
+        },
+        "demo_recording_url": "https://www.vibecodeai.space/",
+        "commerce": false,
+        "commerce_description": "This plugin does not sell products or process payments."
+      },
+      "publication": {
+        "countries": [],
+        "release_notes": "Initial release: list projects, save AI-written apps, generate apps, and return sandboxed preview links."
+      }
+    }
+  }
+}

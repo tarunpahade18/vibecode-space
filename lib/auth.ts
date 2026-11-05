@@ -18,7 +18,19 @@ function extractToken(request: NextRequest): string | null {
   if (auth?.startsWith("Bearer ")) {
     return auth.slice(7).trim();
   }
-  return request.headers.get("x-user-id");
+
+  const headerUserId = request.headers.get("x-user-id");
+  if (headerUserId) {
+    return headerUserId;
+  }
+
+  // URL-based auth for clients that only accept a URL (for example MCP
+  // directories that do not support custom headers).
+  const urlKey =
+    request.nextUrl.searchParams.get("key") ??
+    request.nextUrl.searchParams.get("apiKey");
+
+  return urlKey?.trim() || null;
 }
 
 export async function getCurrentUser(request: NextRequest) {

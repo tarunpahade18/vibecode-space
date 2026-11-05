@@ -11,7 +11,10 @@ const isPublicRoute = createRouteMatcher([
   "/legal(.*)",
   "/api/webhook(.*)",
   "/api/health",
+  "/api/mcp(.*)",
+  "/api/oauth(.*)",
   "/api/mobile(.*)",
+  "/.well-known(.*)",
   "/api/og(.*)",
 ]);
 
