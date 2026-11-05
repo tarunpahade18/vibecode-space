@@ -43,6 +43,13 @@ OpenAI/Muse clients use OAuth:
 - Authorize: `https://www.vibecodeai.space/api/oauth/authorize`
 - Token: `https://www.vibecodeai.space/api/oauth/token`
 
+Set `OPENAI_APPS_CHALLENGE_TOKEN` to the exact token shown in the OpenAI
+portal's domain-verification panel. It is served at:
+
+```text
+https://www.vibecodeai.space/.well-known/openai-apps-challenge
+```
+
 For Cursor/Claude, you can still use an API key. Sign in and open:
 
 ```text
