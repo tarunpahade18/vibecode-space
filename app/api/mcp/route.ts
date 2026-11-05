@@ -6,6 +6,7 @@ import {
   createProjectTool,
   generateAndSave,
   getChat,
+  getMcpBaseUrl,
   listChats,
   listProjects,
   McpToolError,
@@ -130,9 +131,14 @@ export async function POST(request: NextRequest) {
   const { user } = await requireAuth(request);
 
   if (!user) {
+    const baseUrl = getMcpBaseUrl();
+
     return NextResponse.json(rpcError(null, -32001, "Unauthorized"), {
       status: 401,
-      headers: CORS_HEADERS,
+      headers: {
+        ...CORS_HEADERS,
+        "WWW-Authenticate": `Bearer resource_metadata="${baseUrl}/.well-known/oauth-protected-resource"`,
+      },
     });
   }
 
