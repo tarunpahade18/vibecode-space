@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "vibecode-space",
+  "name": "app-6a32a854e66c8191953c66049aae40d9",
   "version": "1.0.0",
   "description": "Generate, save, and preview web apps from a prompt or from AI-written source files.",
   "author": {
