@@ -115,8 +115,14 @@ export async function OPTIONS() {
 
 export async function GET() {
   return NextResponse.json(
-    rpcError(null, -32000, "This MCP server uses the POST transport."),
-    { status: 405, headers: { ...CORS_HEADERS, Allow: "POST, OPTIONS" } },
+    {
+      status: "ok",
+      name: "vibecode-space",
+      transport: "streamable-http",
+      message:
+        "MCP endpoint is live. Send JSON-RPC 2.0 requests with POST.",
+    },
+    { status: 200, headers: CORS_HEADERS },
   );
 }
 
